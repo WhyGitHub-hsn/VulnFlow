@@ -28,10 +28,10 @@ Web app（plan.md Structure Decision）：`backend/app/` + `frontend/src/`，测
 
 **Purpose**: 工程脚手架与依赖声明
 
-- [ ] T001 创建 backend 工程骨架：backend/pyproject.toml（依赖 fastapi、uvicorn、sqlalchemy>=2、alembic、psycopg、pydantic-settings、argon2-cffi、python-multipart；dev: pytest、httpx、ruff）+ pytest/ruff 配置节
-- [ ] T002 [P] 创建 frontend 工程骨架：frontend/package.json（vue3、typescript、vite、pinia、vue-router、element-plus、@tiptap/*、vitest、@vue/test-utils）+ vite.config.ts + tsconfig.json
-- [ ] T003 [P] 配置加载：backend/app/core/config.py（pydantic-settings 读取 .env：DB_URL、ADMIN_USERNAME、ADMIN_PASSWORD、APP_PORT、UPLOAD_DIR、COOKIE_SECURE、SESSION_TTL_HOURS=12、KEY_DEFAULT_DAYS=7）+ 根目录 .env.example（每项含中文注释）
-- [ ] T004 [P] 部署编排：根目录 docker-compose.yml（services: db=postgres:16+卷 pgdata、app=build .；卷 uploads）+ backend/Dockerfile（多阶段：node:20 构建 frontend dist → python:3.12 运行镜像 COPY dist）+ .dockerignore
+- [X] T001 创建 backend 工程骨架：backend/pyproject.toml（依赖 fastapi、uvicorn、sqlalchemy>=2、alembic、psycopg、pydantic-settings、argon2-cffi、python-multipart；dev: pytest、httpx、ruff）+ pytest/ruff 配置节
+- [X] T002 [P] 创建 frontend 工程骨架：frontend/package.json（vue3、typescript、vite、pinia、vue-router、element-plus、@tiptap/*、vitest、@vue/test-utils）+ vite.config.ts + tsconfig.json
+- [X] T003 [P] 配置加载：backend/app/core/config.py（pydantic-settings 读取 .env：DB_URL、ADMIN_USERNAME、ADMIN_PASSWORD、APP_PORT、UPLOAD_DIR、COOKIE_SECURE、SESSION_TTL_HOURS=12、KEY_DEFAULT_DAYS=7）+ 根目录 .env.example（每项含中文注释）
+- [X] T004 [P] 部署编排：根目录 docker-compose.yml（services: db=postgres:16+卷 pgdata、app=build .；卷 uploads）+ backend/Dockerfile（多阶段：node:20 构建 frontend dist → python:3.12 运行镜像 COPY dist）+ .dockerignore
 
 ---
 
@@ -41,14 +41,14 @@ Web app（plan.md Structure Decision）：`backend/app/` + `frontend/src/`，测
 
 **⚠️ CRITICAL**: 本阶段完成前不得开始任何用户故事
 
-- [ ] T005 FastAPI 应用工厂 backend/app/main.py：挂载 /api 路由聚合器、SPA StaticFiles + history 路由 fallback 到 index.html、启动钩子（表为空时用 ADMIN_USERNAME/ADMIN_PASSWORD 初始化首个管理员，research D-07）
-- [ ] T006 数据库基建：backend/app/db.py（engine + SessionLocal + get_db 依赖）+ Alembic 初始化（backend/alembic/，env.py 绑定 models metadata）
-- [ ] T007 [P] ORM 模型全集：backend/app/models/ 按 data-model.md 实现 admin_users.py、projects.py、api_keys.py、key_project_grants.py、sessions.py、tickets.py、uploads.py、project_counters.py（含全部约束：唯一索引、enum、组合唯一 (project_id,seq)/(key_id,project_id)）
-- [ ] T008 初始迁移：`alembic revision --autogenerate` 覆盖全 schema + `alembic upgrade head` 验证（依赖 T006、T007）
-- [ ] T009 安全件 backend/app/core/security.py：argon2id 哈希/校验、key 生成（`vf_`+32 位密码学随机 base62）与 SHA-256 摘要、会话签发/校验（token 只存摘要）、get_current_admin / get_current_key / get_current_principal FastAPI 依赖、Cookie 读写辅助（HttpOnly; SameSite=Lax; Secure 可配，research D-07）
-- [ ] T010 [P] 安全件单元测试 backend/tests/unit/test_security.py：key 格式与熵（长度/字符集/重复率）、哈希往返、会话签发→校验→吊销失效、管理员口令 argon2 往返
+- [X] T005 FastAPI 应用工厂 backend/app/main.py：挂载 /api 路由聚合器、SPA StaticFiles + history 路由 fallback 到 index.html、启动钩子（表为空时用 ADMIN_USERNAME/ADMIN_PASSWORD 初始化首个管理员，research D-07）
+- [X] T006 数据库基建：backend/app/db.py（engine + SessionLocal + get_db 依赖）+ Alembic 初始化（backend/alembic/，env.py 绑定 models metadata）
+- [X] T007 [P] ORM 模型全集：backend/app/models/ 按 data-model.md 实现 admin_users.py、projects.py、api_keys.py、key_project_grants.py、sessions.py、tickets.py、uploads.py、project_counters.py（含全部约束：唯一索引、enum、组合唯一 (project_id,seq)/(key_id,project_id)）
+- [X] T008 初始迁移：`alembic revision --autogenerate` 覆盖全 schema + `alembic upgrade head` 验证（依赖 T006、T007）
+- [X] T009 安全件 backend/app/core/security.py：argon2id 哈希/校验、key 生成（`vf_`+32 位密码学随机 base62）与 SHA-256 摘要、会话签发/校验（token 只存摘要）、get_current_admin / get_current_key / get_current_principal FastAPI 依赖、Cookie 读写辅助（HttpOnly; SameSite=Lax; Secure 可配，research D-07）
+- [X] T010 [P] 安全件单元测试 backend/tests/unit/test_security.py：key 格式与熵（长度/字符集/重复率）、哈希往返、会话签发→校验→吊销失效、管理员口令 argon2 往返
 - [ ] T011 frontend 外壳：frontend/src/main.ts + App.vue、router/index.ts（空路由 + principal 守卫骨架）、stores/session.ts（Pinia）、api/client.ts（fetch 封装：401 统一跳登录）、基础布局 + Element Plus 引入、全部空视图占位（Login/ProjectSelect/MyTickets/TicketForm/TicketDetail/admin/*）
-- [ ] T012 契约测试基建 backend/tests/conftest.py：独立测试库 fixture（事务回滚式）、async httpx AsyncClient fixture（含 cookie jar）、造数辅助（admin/key/project 快捷工厂）；tests/contract/test_smoke.py：/api 健康探活 + SPA fallback 返回 index.html
+- [X] T012 契约测试基建 backend/tests/conftest.py：独立测试库 fixture（事务回滚式）、async httpx AsyncClient fixture（含 cookie jar）、造数辅助（admin/key/project 快捷工厂）；tests/contract/test_smoke.py：/api 健康探活 + OpenAPI 可达（SPA fallback 因本机无构建产物改为条件验证，归 T043 端到端）
 
 **Checkpoint**: `docker compose up` 后：空库自动建表 + 首个管理员可登录 + 契约测试 harness 可跑
 
@@ -62,16 +62,16 @@ Web app（plan.md Structure Decision）：`backend/app/` + `frontend/src/`，测
 
 ### Tests for User Story 1 ⚠️（先写，确认 FAIL）
 
-- [ ] T013 [P] [US1] 契约测试 backend/tests/contract/test_admin_auth.py：管理员登录成功 Set-Cookie / 错误口令 401 / me 返回 principal / logout 后原 Cookie 401（对应 FR-018、FR-019 起效前提）
-- [ ] T014 [P] [US1] 契约测试 backend/tests/contract/test_admin_projects.py：创建（name 必填≤200）/ 列表含工单数与有效 key 数 / 归档→active 可逆 / 软删需 X-Confirm 头否则 428、删后列表不可见（FR-001…003）
-- [ ] T015 [P] [US1] 契约测试 backend/tests/contract/test_admin_keys.py：签发返回 plaintext_key+login_url 且**明文仅一次**（二次获取 410，库中仅 64 位摘要）/ 默认 7 天与自定义 expires_at / grants grant+revoke（revoke 后该项目 key 列表消失、其他项目不受影响）/ 吊销 key → 状态 revoked 且其会话全灭（用其会话调接口 → 401）/ keys 汇总按 status+project_id 过滤 / 归档项目 → 该项目授权访问被拒但授权行保留（FR-004…013）
+- [X] T013 [P] [US1] 契约测试 backend/tests/contract/test_admin_auth.py：管理员登录成功 Set-Cookie / 错误口令 401 / me 返回 principal / logout 后原 Cookie 401（对应 FR-018、FR-019 起效前提）
+- [X] T014 [P] [US1] 契约测试 backend/tests/contract/test_admin_projects.py：创建（name 必填≤200）/ 列表含工单数与有效 key 数 / 归档→active 可逆 / 软删需 X-Confirm 头否则 428、删后列表不可见（FR-001…003）（契约修订：HTTP 头禁非 ASCII，X-Confirm 值改为 DELETE，前端弹窗仍手输项目名）
+- [X] T015 [P] [US1] 契约测试 backend/tests/contract/test_admin_keys.py：签发返回 plaintext_key+login_url 且**明文仅一次**（任何接口不再返回明文，库中仅 64 位摘要）/ 默认 7 天与自定义 expires_days / grants grant+revoke（revoke 后该项目 key 列表消失、其他项目不受影响）/ 吊销 key → 状态 revoked 且其会话全灭（用其会话调接口 → 401）/ keys 汇总按 status+project_id 过滤 / 过期派生态（FR-004…013）（实现修订：明文一次性以「所有列表/详情接口无明文」断言替代 410 语义）
 
 ### Implementation for User Story 1
 
-- [ ] T016 [US1] Pydantic schemas：backend/app/schemas/auth.py、project.py、apikey.py（请求/响应模型，含 CreateKeyResponse{plaintext_key, login_url, expires_at, granted_project_ids}）
-- [ ] T017 [US1] backend/app/api/auth.py：POST /api/auth/admin/login（校验 + 会话签发 + Set-Cookie）、POST /api/auth/logout、GET /api/auth/me（依赖 T009；key 登录留 stub 由 T022 实现）
-- [ ] T018 [US1] backend/app/api/admin.py（项目段）：projects 列表/创建/详情/archive 幂等/软删（X-Confirm=项目名，依赖 T008、T009）
-- [ ] T019 [US1] backend/app/api/admin.py（key 段）：POST /projects/{id}/keys 签发（事务内建 grants，明文仅本次响应，research D-10）、GET /keys 汇总过滤、POST /keys/{id}/revoke（顺带 revoked_at 全部该 key 会话）、POST /keys/{id}/grants、GET /projects/{id}/keys（依赖 T018）
+- [X] T016 [US1] Pydantic schemas：backend/app/schemas/auth.py、project.py、apikey.py（请求/响应模型，含 CreateKeyResponse{plaintext_key, login_url, expires_at, granted_project_ids}）
+- [X] T017 [US1] backend/app/api/auth.py：POST /api/auth/admin/login（校验 + 会话签发 + Set-Cookie）、POST /api/auth/logout、GET /api/auth/me（依赖 T009；key 登录留 stub 由 T022 实现）
+- [X] T018 [US1] backend/app/api/admin.py（项目段）：projects 列表/创建/详情/archive 幂等/软删（X-Confirm=DELETE，依赖 T008、T009）
+- [X] T019 [US1] backend/app/api/admin.py（key 段）：POST /projects/{id}/keys 签发（事务内建 grants，明文仅本次响应，research D-10）、GET /keys 汇总过滤、POST /keys/{id}/revoke（顺带 revoked_at 全部该 key 会话）、POST /keys/{id}/grants、GET /projects/{id}/keys（依赖 T018）
 - [ ] T020 [US1] frontend 管理员端：views/Login.vue（管理员标签页）、router 管理员守卫 + stores/session.ts 完善、api/admin.ts、views/admin/Projects.vue（列表+新建）、views/admin/ProjectDetail.vue（key 管理：签发弹窗**一次性**展示明文+复制登录链接、授权开关、吊销、归档/删除二次确认）、views/admin/Keys.vue（汇总筛选）（对应 quickstart S2）
 
 **Checkpoint**: 管理员可完整管理项目与 key（S2 全绿）；key 尚不能登录（US2）

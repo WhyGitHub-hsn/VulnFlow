@@ -43,7 +43,7 @@ REST 约定：前缀 `/api`；JSON 主体；认证经 `vulnflow_session` Cookie�
 | POST | /api/admin/projects | 创建 `{ "name": 必填≤200, "remark": 可选 }` |
 | GET | /api/admin/projects/{id} | 详情；archived 可读 |
 | POST | /api/admin/projects/{id}/archive | 归档（幂等）；body `{ "archive": true\|false }` |
-| DELETE | /api/admin/projects/{id} | 软删；**必须**带确认头 `X-Confirm: <项目名>` 否则 428 |
+| DELETE | /api/admin/projects/{id} | 软删；**必须**带确认头 `X-Confirm: DELETE` 否则 428（前端弹窗仍要求手输项目名，HTTP 头不允许非 ASCII） |
 
 ## 3. 管理员：key 与授权
 
