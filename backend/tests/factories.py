@@ -17,6 +17,7 @@ from app.models import (
     ApiKey,
     KeyProjectGrant,
     Project,
+    ProjectCounter,
     utcnow,
 )
 
@@ -31,6 +32,8 @@ def create_admin(db: DBSession, username: str = "root", password: str = "pw-1234
 def create_project(db: DBSession, name: str = "演练-A", status: str = PROJECT_ACTIVE) -> Project:
     project = Project(name=name, status=status)
     db.add(project)
+    db.flush()
+    db.add(ProjectCounter(project_id=project.id, next_seq=1))
     db.commit()
     return project
 
