@@ -86,12 +86,12 @@ Web app（plan.md Structure Decision）：`backend/app/` + `frontend/src/`，测
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T021 [P] [US2] 契约测试 backend/tests/contract/test_key_login.py：单授权→redirect_project_id / 多授权→projects 列表 / 不存在→「key 无效」/ 过期→「key 已过期」/ 吊销→「key 已吊销」（三种 401 detail 可区分，FR-016）/ **会话中吊销**：登录成功→管理员吊销→同一 Cookie 再调 /api/auth/me → 401（FR-017）/ key 列表仅含 active 项目（FR-015）
+- [X] T021 [P] [US2] 契约测试 backend/tests/contract/test_key_login.py：单授权→redirect_project_id / 多授权→projects 列表 / 不存在→「key 无效」/ 过期→「key 已过期」/ 吊销→「key 已吊销」（三种 401 detail 可区分，FR-016）/ **会话中吊销**：登录成功→管理员吊销→同一 Cookie 再调 /api/auth/me → 401（FR-017）/ key 列表仅含 active 项目（FR-015）
 
 ### Implementation for User Story 2
 
-- [ ] T022 [US2] backend/app/api/auth.py 补 key 登录分支 + backend/app/api/projects.py：GET /api/projects（key 会话→active 且有授权的项目，FR-015）（依赖 T009、T019 造的 key）
-- [ ] T023 [US2] frontend 登录流：views/Login.vue key 标签页（支持 ?key= URL 预填自动登录，对应登录链接）、views/ProjectSelect.vue、router 守卫按 principal 分流（key 单项目直达提单页，FR-015）、stores/session.ts 存 principal+projects（对应 quickstart S3）
+- [X] T022 [US2] backend/app/api/auth.py 补 key 登录分支 + backend/app/api/projects.py：GET /api/projects（key 会话→active 且有授权的项目，FR-015）（依赖 T009、T019 造的 key）
+- [X] T023 [US2] frontend 登录流：views/Login.vue key 标签页（支持 ?key= URL 预填自动登录，对应登录链接）、views/ProjectSelect.vue、router 守卫按 principal 分流（key 单项目直达提单页，FR-015）、stores/session.ts 存 principal+projects（对应 quickstart S3）
 
 **Checkpoint**: S3 全绿——凭 key 可进入项目（提单页此阶段可为占位空页）
 
@@ -105,18 +105,18 @@ Web app（plan.md Structure Decision）：`backend/app/` + `frontend/src/`，测
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T024 [P] [US3] 单元测试 backend/tests/unit/test_cvss.py：**FIRST 官方发布测试向量全覆盖**（含 0.0 与 10.0 极值、Score Cuts/Round 边界如 3.9→4.0 过渡用例）+ 等级映射断言（0.0–3.9 低 / 4.0–6.9 中 / 7.0–8.9 高 / 9.0–10.0 严重，FR-021/022）；非法向量（缺度量项、坏值）→ 明确报错
-- [ ] T025 [P] [US3] 契约测试 backend/tests/contract/test_tickets.py：创建返回 seq=1/#001（FR-025）/ 缺标题或向量 → 400 且指出缺失字段（FR-024）/ 客户端伪造 cvss_score 字段被忽略、服务端重算（FR-021）/ payload 多行+`<script>` 原样保留不转义（FR-026）而 steps_html 被白名单消毒 / **并发编号**：20 线程并发提交同一项目 → seq 唯一、连续、无跳号（research D-09）/ 他 key 访问本工单 → 404（FR-028）
-- [ ] T026 [P] [US3] 契约测试 backend/tests/contract/test_uploads.py：>5MB 拒 / 改后缀假 png 魔数拒 / 成功上传返回 upload_id 且 GET /api/uploads/{id} 需鉴权 / key 只能读自己上传或本人工单内嵌图（他 key → 404）/ 无 Content-Type multipart → 400（FR-023、D-08）
+- [X] T024 [P] [US3] 单元测试 backend/tests/unit/test_cvss.py：**FIRST 官方发布测试向量全覆盖**（含 0.0 与 10.0 极值、Score Cuts/Round 边界如 3.9→4.0 过渡用例）+ 等级映射断言（0.0–3.9 低 / 4.0–6.9 中 / 7.0–8.9 高 / 9.0–10.0 严重，FR-021/022）；非法向量（缺度量项、坏值）→ 明确报错
+- [X] T025 [P] [US3] 契约测试 backend/tests/contract/test_tickets.py：创建返回 seq=1/#001（FR-025）/ 缺标题或向量 → 400 且指出缺失字段（FR-024）/ 客户端伪造 cvss_score 字段被忽略、服务端重算（FR-021）/ payload 多行+`<script>` 原样保留不转义（FR-026）而 steps_html 被白名单消毒 / **并发编号**：20 线程并发提交同一项目 → seq 唯一、连续、无跳号（research D-09）/ 他 key 访问本工单 → 404（FR-028）
+- [X] T026 [P] [US3] 契约测试 backend/tests/contract/test_uploads.py：>5MB 拒 / 改后缀假 png 魔数拒 / 成功上传返回 upload_id 且 GET /api/uploads/{id} 需鉴权 / key 只能读自己上传或本人工单内嵌图（他 key → 404）/ 无 Content-Type multipart → 400（FR-023、D-08）
 
 ### Implementation for User Story 3
 
-- [ ] T027 [US3] CVSS 权威计算 backend/app/core/cvss.py：向量解析（8 度量项齐全校验）→ 官方公式 Roundbf 算分 → 等级映射；优先接成熟开源 CVSS 3.1 库，维护状态不佳则按 FIRST 规范自实现（D-06，二选一须在代码注释注明依据）（满足 T024 全部用例）
-- [ ] T028 [US3] 工单接口 backend/app/api/tickets.py + backend/app/services/numbering.py：POST /projects/{id}/tickets（计数器行锁分配 seq + 服务端重算 score/severity + 项目授权双重校验）、GET /projects/{id}/tickets（仅本人）、GET /tickets/{id（owner 或 admin，越权 404）（FR-020、FR-025、FR-028；依赖 T027）
-- [ ] T029 [US3] 上传链路：backend/app/services/sanitize.py（白名单 p/ul/ol/li/strong/em/code/pre/img/br/h1–h3，img 仅留 data-upload-id，其余剥除）+ backend/app/api/uploads.py（POST multipart 魔数+大小校验、GET 鉴权规则见 data-model）（依赖 T009；满足 T026）
-- [ ] T030 [P] [US3] frontend/src/components/CvssSelector.vue：AV/AC/PR/UI/S/C/I/A 下拉组、实时算分与等级徽标、分数/等级只读展示（禁手改，FR-021）；frontend/tests/unit/cvss.spec.ts 用与 T024 **同一组官方向量**断言双端一致（D-06）
-- [ ] T031 [P] [US3] frontend/src/components/StepsEditor.vue：Tiptap 编辑器，粘贴图片/点击上传 → 调 POST /api/projects/{id}/uploads → 插入 `<img data-upload-id>`（渲染时映射 /api/uploads/{id}），超限/格式错误 Element Plus 消息提示（FR-023）
-- [ ] T032 [US3] frontend 提单页：views/TicketForm.vue（全字段 + CvssSelector + StepsEditor + 必填校验）、views/MyTickets.vue（本人工单列表 seq 倒序）、views/TicketDetail.vue（payload 等宽展示、steps_html 渲染图片、FR-026）（对应 quickstart S4；依赖 T030、T031）
+- [X] T027 [US3] CVSS 权威计算 backend/app/core/cvss.py：向量解析（8 度量项齐全校验）→ 官方公式 Roundbf 算分 → 等级映射；优先接成熟开源 CVSS 3.1 库，维护状态不佳则按 FIRST 规范自实现（D-06，二选一须在代码注释注明依据）（满足 T024 全部用例）
+- [X] T028 [US3] 工单接口 backend/app/api/tickets.py + backend/app/services/numbering.py：POST /projects/{id}/tickets（计数器行锁分配 seq + 服务端重算 score/severity + 项目授权双重校验）、GET /projects/{id}/tickets（仅本人）、GET /tickets/{id（owner 或 admin，越权 404）（FR-020、FR-025、FR-028；依赖 T027）
+- [X] T029 [US3] 上传链路：backend/app/services/sanitize.py（白名单 p/ul/ol/li/strong/em/code/pre/img/br/h1–h3，img 仅留 data-upload-id，其余剥除）+ backend/app/api/uploads.py（POST multipart 魔数+大小校验、GET 鉴权规则见 data-model）（依赖 T009；满足 T026）
+- [X] T030 [P] [US3] frontend/src/components/CvssSelector.vue：AV/AC/PR/UI/S/C/I/A 下拉组、实时算分与等级徽标、分数/等级只读展示（禁手改，FR-021）；frontend/tests/unit/cvss.spec.ts 用与 T024 **同一组官方向量**断言双端一致（D-06）
+- [X] T031 [P] [US3] frontend/src/components/StepsEditor.vue：Tiptap 编辑器，粘贴图片/点击上传 → 调 POST /api/projects/{id}/uploads → 插入 `<img data-upload-id>`（渲染时映射 /api/uploads/{id}），超限/格式错误 Element Plus 消息提示（FR-023）
+- [X] T032 [US3] frontend 提单页：views/TicketForm.vue（全字段 + CvssSelector + StepsEditor + 必填校验）、views/MyTickets.vue（本人工单列表 seq 倒序）、views/TicketDetail.vue（payload 等宽展示、steps_html 渲染图片、FR-026）（对应 quickstart S4；依赖 T030、T031）
 
 **Checkpoint**: S4 全绿——完整提单闭环可用，此时即 **MVP**（管理员+测试人员全流程）
 
@@ -130,12 +130,12 @@ Web app（plan.md Structure Decision）：`backend/app/` + `frontend/src/`，测
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T033 [P] [US4] 契约测试 backend/tests/contract/test_admin_tickets.py：两 key 同项目各提一张 → 管理员列表 2 张且含 created_by.display_name 与提交时间（FR-029）/ 重复漏洞两工单独立存在（FR-030）/ archived 项目可只读访问、deleted 项目 404 / key 会话访问该接口 → 403
+- [X] T033 [P] [US4] 契约测试 backend/tests/contract/test_admin_tickets.py：两 key 同项目各提一张 → 管理员列表 2 张且含 created_by.display_name 与提交时间（FR-029）/ 重复漏洞两工单独立存在（FR-030）/ archived 项目可只读访问、deleted 项目 404 / key 会话访问该接口 → 403
 
 ### Implementation for User Story 4
 
-- [ ] T034 [US4] backend/app/api/admin.py（工单段）：GET /api/admin/projects/{id}/tickets（分页、按 seq 倒序、join api_keys 取姓名）（依赖 T028）
-- [ ] T035 [US4] frontend/views/admin/TicketList.vue（汇总列表+筛选）+ TicketDetail.vue 增管理员模式（显示提交人姓名；无编辑/删除按钮）（对应 quickstart S5；依赖 T032）
+- [X] T034 [US4] backend/app/api/admin.py（工单段）：GET /api/admin/projects/{id}/tickets（分页、按 seq 倒序、join api_keys 取姓名）（依赖 T028）
+- [X] T035 [US4] frontend/views/admin/TicketList.vue（汇总列表+筛选）+ TicketDetail.vue 增管理员模式（显示提交人姓名；无编辑/删除按钮）（对应 quickstart S5；依赖 T032）
 
 **Checkpoint**: S5 前半全绿——管理员收集汇总闭环
 
@@ -149,14 +149,23 @@ Web app（plan.md Structure Decision）：`backend/app/` + `frontend/src/`，测
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T036 [P] [US5] 契约测试 backend/tests/contract/test_ticket_edit.py：PATCH 本人工单生效且 vector 变更触发服务端重算 / DELETE 本人工单后 seq 不回收（下一张编号继续递增，FR-025）/ key B PATCH/DELETE key A 工单 → 404（FR-027/028）/ 管理员 PATCH 测试人员工单 → 403（管理员无编辑权，FR-027 限定提交人）
+- [X] T036 [P] [US5] 契约测试 backend/tests/contract/test_ticket_edit.py：PATCH 本人工单生效且 vector 变更触发服务端重算 / DELETE 本人工单后 seq 不回收（下一张编号继续递增，FR-025）/ key B PATCH/DELETE key A 工单 → 404（FR-027/028）/ 管理员 PATCH 测试人员工单 → 403（管理员无编辑权，FR-027 限定提交人）
 
 ### Implementation for User Story 5
 
-- [ ] T037 [US5] backend/app/api/tickets.py 补 PATCH /tickets/{id}（updated_at 刷新 + 重算）与 DELETE（依赖 T028）
-- [ ] T038 [US5] frontend 编辑删除集成：MyTickets.vue 行操作 + TicketDetail.vue 编辑/删除按钮（删除 Element Plus 确认框）、TicketForm.vue 复用为编辑模式（回填全字段含 StepsEditor 内容）（对应 quickstart S5 后半）
+- [X] T037 [US5] backend/app/api/tickets.py 补 PATCH /tickets/{id}（updated_at 刷新 + 重算）与 DELETE（依赖 T028）
+- [X] T038 [US5] frontend 编辑删除集成：MyTickets.vue 行操作 + TicketDetail.vue 编辑/删除按钮（删除 Element Plus 确认框）、TicketForm.vue 复用为编辑模式（回填全字段含 StepsEditor 内容）（对应 quickstart S5 后半）
 
 **Checkpoint**: S5 全绿；五个故事全部独立可用
+
+
+### 实施期修订记录（US2–US5）
+
+- T022：key 登录在 US1 阶段已随 auth.py 实现；「授权清空」按 data-model 派生规则拒绝登录（401 可区分提示）
+- T025：并发编号测试改为直接调用服务层（20 线程独立会话），HTTP 层另验单发 #001；allocate_seq 用 pg upsert（缺失行自愈）
+- T027：CVSS 自实现路线落地；实施期经官方 v3.1 规范纠正三处：S:C 乘 1.08、AV:L=0.55、PR:H(S:C)=0.5
+- T031：StepsEditor 粘贴上传无自动化（jsdom+Tiptap 组合成本高），由 T043 端到端人工覆盖
+- T038：前端编辑/删除随 T032 视图预置完成，本次经 vue-tsc/build 验证 + T043 端到端覆盖
 
 ---
 
