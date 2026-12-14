@@ -9,11 +9,11 @@ from sqlalchemy.orm import Session as DBSession
 
 from app.core.config import get_settings
 from app.core.security import (
+    Principal,
     generate_key_plaintext,
     get_current_admin,
     revoke_key_sessions,
     sha256_hex,
-    Principal,
 )
 from app.db import get_db
 from app.models import (
@@ -29,7 +29,6 @@ from app.models import (
     Ticket,
     utcnow,
 )
-
 from app.schemas.apikey import GrantResultOut, IssueKeyIn, KeyAdjustIn, KeyCreatedOut, KeyOut
 from app.schemas.project import ArchiveIn, ProjectIn, ProjectOut
 

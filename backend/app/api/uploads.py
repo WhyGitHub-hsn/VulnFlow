@@ -2,18 +2,17 @@
 
 import hashlib
 import uuid as uuid_mod
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.responses import FileResponse
-from pathlib import Path
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session as DBSession
 
 from app.core.config import get_settings
 from app.core.security import Principal, get_current_principal, key_can_access_project
 from app.db import get_db
 from app.models import PROJECT_ACTIVE, Project, Ticket, Upload
-from sqlalchemy import or_
 
 router = APIRouter()
 

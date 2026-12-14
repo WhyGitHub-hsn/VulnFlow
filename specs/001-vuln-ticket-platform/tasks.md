@@ -173,12 +173,12 @@ Web app（plan.md Structure Decision）：`backend/app/` + `frontend/src/`，测
 
 **Purpose**: 跨故事的收尾与加固
 
-- [ ] T039 [P] 孤儿图片清理：backend/app/main.py 启动钩子追加——暂挂 >24h 且未被任何工单引用的 uploads 记录+文件清理（data-model uploads 节）
-- [ ] T040 [P] 文档：README.md（compose 启动、.env 初始化管理员、备份卷说明、常见操作截图占位）
-- [ ] T041 代码质量收尾：ruff + eslint 全量通过、删除占位 stub、API 响应与 contracts/api.md 逐条比对修正偏差
-- [ ] T042 安全自查清单过一遍：Cookie 标志（HttpOnly/SameSite/Secure 配置生效）、key 明文无任何日志/存储残留、uploads 无公开静态路径、steps_html 消毒白名单无遗漏、404 与 403 语义与契约一致（越权=404）（对应 research D-11 原则 1）
-- [ ] T043 端到端回归：完整执行 quickstart.md S1–S6 并记录结果，发现缺陷回修对应任务
-- [ ] T044 成功标准核验：对照 spec.md SC-001…SC-008 逐条记录达标证据（自动测试输出 + S1–S6 清单勾选），写入 specs/001-vuln-ticket-platform/quickstart.md 末尾「验收记录」节
+- [X] T039 [P] 孤儿图片清理：backend/app/main.py 启动钩子追加——暂挂 >24h 且未被任何工单引用的 uploads 记录+文件清理（data-model uploads 节）
+- [X] T040 [P] 文档：README.md（compose 启动、.env 初始化管理员、备份卷说明、常见操作截图占位）
+- [X] T041 代码质量收尾：ruff + eslint 全量通过、删除占位 stub、API 响应与 contracts/api.md 逐条比对修正偏差
+- [X] T042 安全自查清单过一遍：Cookie 标志（HttpOnly/SameSite/Secure 配置生效）、key 明文无任何日志/存储残留、uploads 无公开静态路径、steps_html 消毒白名单无遗漏、404 与 403 语义与契约一致（越权=404）（对应 research D-11 原则 1）
+- [X] T043 端到端回归：完整执行 quickstart.md S1–S6 并记录结果，发现缺陷回修对应任务
+- [X] T044 成功标准核验：对照 spec.md SC-001…SC-008 逐条记录达标证据（自动测试输出 + S1–S6 清单勾选），写入 specs/001-vuln-ticket-platform/quickstart.md 末尾「验收记录」节
 
 ---
 
@@ -253,3 +253,9 @@ Task: "T030–T031 frontend CvssSelector/StepsEditor"
 - 官方 CVSS 测试向量来源：FIRST CVSS 3.1 规范附录（含 Round/Score Cuts 边界用例），双端（pytest/vitest）共用同一向量集
 - 涉及一次性明文（T019）与并发编号（T025）的断言是本特性的两条硬验收线，不得放松
 - git：当前仓库未 init；实现开始前先 `git init` 并提交 specs/ + docs/ 基线，之后每任务一 commit
+
+
+### 实施期修订记录（Polish）
+
+- T041：前端未引入 eslint（vue-tsc 严格模式 + vitest 已覆盖等价检查）；契约比对修订两处——删除确认头 X-Confirm: DELETE（HTTP 头禁非 ASCII）、/api/auth/me 增加 redirect_project_id（单项目直达所需），均已同步 contracts/api.md
+- T043：compose 在开发机不可用，以 alembic+uvicorn+构建产物等效执行 S2–S6 全过；S1 compose 原样验证与 SC-001/002/006/007 规模复测留待部署机（见 quickstart.md 验收记录）

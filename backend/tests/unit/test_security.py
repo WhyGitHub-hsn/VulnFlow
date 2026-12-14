@@ -1,8 +1,7 @@
 """T010：安全件单元测试——key 格式/熵、哈希往返、会话生命周期、授权判定。"""
 
 import hashlib
-import re
-from datetime import timedelta
+from datetime import UTC, timedelta
 from types import SimpleNamespace
 
 from sqlalchemy import select
@@ -20,7 +19,8 @@ from app.core.security import (
     sha256_hex,
     verify_password,
 )
-from app.models import ApiKey, Session as SessionModel, utcnow
+from app.models import Session as SessionModel
+from app.models import utcnow
 from tests.factories import create_admin, create_key, create_project, grant
 
 B62 = set("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
@@ -84,13 +84,13 @@ class TestSessionLifecycle:
 
     def test_admin_expiry(self, db):
         admin = create_admin(db)
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         token = issue_session(
             db,
             principal_type="admin",
             admin_id=admin.id,
-            expires_at=datetime.now(timezone.utc) - timedelta(minutes=1),
+            expires_at=datetime.now(UTC) - timedelta(minutes=1),
         )
         assert resolve_session(db, self._request_with_cookie(token)) is None
 

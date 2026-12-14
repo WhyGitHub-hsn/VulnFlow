@@ -9,22 +9,18 @@ from sqlalchemy.orm import Session as DBSession
 
 from app.core.config import get_settings
 from app.core.security import (
+    Principal,
     clear_session_cookie,
     get_current_principal,
     issue_session,
     login_admin,
     login_key,
-    resolve_session,
     revoke_current_session,
     set_session_cookie,
-    Principal,
 )
 from app.db import get_db
 from app.models import (
-    KEY_ACTIVE,
     PROJECT_ACTIVE,
-    PROJECT_DELETED,
-    ApiKey,
     KeyProjectGrant,
     Project,
     utcnow,
@@ -89,7 +85,6 @@ def key_login(
         # 授权清空视同失效（data-model 派生规则）
         raise HTTPException(status_code=401, detail="key 已无可用项目授权，请联系管理员")
 
-    settings = get_settings()
     token = issue_session(db, principal_type="key", key_id=key.id)
     set_session_cookie(response, token)
 
@@ -108,7 +103,6 @@ def logout(
 ) -> None:
     revoke_current_session(db, request)
     clear_session_cookie(response)
-    return None
 
 
 @router.get("/me", response_model=MeOut)

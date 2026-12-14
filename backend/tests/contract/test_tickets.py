@@ -126,8 +126,8 @@ async def test_concurrent_numbering_unique_and_contiguous(client, db):
     """20 并发提单：编号唯一、连续、无跳号（research D-09 硬验收线）。"""
     import concurrent.futures
 
-    from app.db import SessionLocal
     from app.api.tickets import create_ticket
+    from app.db import SessionLocal
     from app.schemas.ticket import TicketIn
 
     admin = create_admin(db)
@@ -136,11 +136,6 @@ async def test_concurrent_numbering_unique_and_contiguous(client, db):
     grant(db, key, project, admin)
     key_id = key.id
     project_id = project.id
-
-    payload = TicketIn(
-        title=f"并发-{0}",
-        cvss_vector=FULL_VECTOR,
-    )
 
     def worker(i: int) -> int:
         db = SessionLocal()

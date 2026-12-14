@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.core.cvss import calculate, parse_vector, severity_of, roundup
+from app.core.cvss import calculate, parse_vector, roundup, severity_of
 from tests.unit.cvss_vectors import ILLEGAL_VECTORS, OFFICIAL_VECTORS
 
 

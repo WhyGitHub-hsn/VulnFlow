@@ -2,7 +2,7 @@
 
 import pytest
 
-from tests.factories import admin_session, create_admin, create_project, key_session
+from tests.factories import admin_session, create_admin, key_session
 
 pytestmark = pytest.mark.asyncio
 
@@ -76,7 +76,7 @@ async def test_delete_requires_confirm_header(client, db):
 
 async def test_admin_only_guard(client, db):
     admin = create_admin(db)
-    project_id = (await _create_project(client)).json()  # 未登录也拿不到，先建一个
+    await _create_project(client)  # 未登录也拿不到，先建一个
 
     # 未登录 → 401
     assert (await client.get("/api/admin/projects")).status_code == 401

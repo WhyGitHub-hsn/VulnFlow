@@ -28,9 +28,9 @@ from app.models import (
     ApiKey,
     KeyProjectGrant,
     Project,
-    Session as SessionModel,
     utcnow,
 )
+from app.models import Session as SessionModel
 
 _settings = get_settings()
 _ph = PasswordHasher()

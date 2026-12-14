@@ -5,8 +5,8 @@
 - 管理员：仅 admin_users 表为空时用环境配置初始化一次（FR-019）
 """
 
-from pathlib import Path
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
@@ -34,9 +34,38 @@ def _ensure_first_admin() -> None:
             db.commit()
 
 
+def _cleanup_orphan_uploads() -> None:
+    """T039：暂挂超过 24h 且未被任何工单引用的图片清理（data-model uploads 节）。"""
+    from datetime import timedelta
+
+    from sqlalchemy import delete, select
+
+    from app.models import Upload, utcnow
+
+    cutoff = utcnow() - timedelta(hours=24)
+    with SessionLocal() as db:
+        orphans = db.scalars(
+            select(Upload).where(Upload.ticket_id.is_(None), Upload.created_at < cutoff)
+        ).all()
+        if not orphans:
+            return
+        upload_dir = Path(get_settings().upload_dir)
+        for record in orphans:
+            path = upload_dir / record.stored_name
+            if path.is_file():
+                path.unlink(missing_ok=True)
+        db.execute(
+            delete(Upload).where(
+                Upload.id.in_([r.id for r in orphans])
+            )
+        )
+        db.commit()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     _ensure_first_admin()
+    _cleanup_orphan_uploads()
     yield
 
 

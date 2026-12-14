@@ -1,0 +1,1 @@
+import{d as s,u as t,o as a,c as n,a as c,b as r}from"./index-CfEh_fP4.js";const u={class:"loading"},p=s({__name:"Home",setup(i){const e=t(),o=c();return a(async()=>{e.loaded||await e.fetchMe(),o.push(e.homeRoute())}),(_,d)=>(r(),n("div",u,"正在进入…"))}});export{p as default};

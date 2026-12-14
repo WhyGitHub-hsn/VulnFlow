@@ -14,14 +14,14 @@ os.environ.setdefault("ADMIN_USERNAME", "admin")
 os.environ.setdefault("ADMIN_PASSWORD", "test-admin-pw")
 os.environ.setdefault("UPLOAD_DIR", "./data/test-uploads")
 
-import httpx  # noqa: E402
-import psycopg  # noqa: E402
-import pytest  # noqa: E402
-from sqlalchemy import text  # noqa: E402
+import httpx
+import psycopg
+import pytest
+from sqlalchemy import text
 
-from app.db import SessionLocal, engine  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models import Base  # noqa: E402
+from app.db import SessionLocal, engine
+from app.main import app
+from app.models import Base
 
 ADMIN_DB_URL = "postgresql://vulnflow:vulnflow@localhost:5433/postgres"
 

@@ -1,11 +1,8 @@
 """T026：上传契约——大小/魔数校验、鉴权读取、访问控制（FR-023、D-08）。"""
 
-import hashlib
 
 import pytest
 
-from app.core.security import sha256_hex
-from app.models import Upload
 from tests.factories import (
     admin_session,
     create_admin,
