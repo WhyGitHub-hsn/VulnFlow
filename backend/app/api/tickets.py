@@ -182,3 +182,45 @@ def get_ticket(
     """工单详情：允许管理员与提交人 key 两种身份（越权一律 404）。"""
     ticket = _get_visible_ticket(db, principal, ticket_id)
     return _ticket_out(db, ticket)
+
+
+@router.patch("/tickets/{ticket_id}", response_model=TicketOut)
+def update_ticket(
+    ticket_id: uuid.UUID,
+    payload: TicketIn,
+    principal: Principal = Depends(get_current_key),
+    db: DBSession = Depends(get_db),
+) -> TicketOut:
+    """编辑本人工单（FR-027）；vector 变更后服务端重算分数与等级。"""
+    ticket = db.get(Ticket, ticket_id)
+    if ticket is None or ticket.created_by_key_id != principal.key_id:
+        raise HTTPException(status_code=404, detail="工单不存在")
+
+    cleaned = _validate_and_clean(db, principal, payload)
+    for field, value in cleaned.items():
+        setattr(ticket, field, value)
+    ticket.updated_at = utcnow()
+    db.flush()
+    _link_uploads(db, principal, ticket)
+    db.commit()
+    db.refresh(ticket)
+    return _ticket_out(db, ticket)
+
+
+@router.delete("/tickets/{ticket_id}", status_code=204)
+def delete_ticket(
+    ticket_id: uuid.UUID,
+    principal: Principal = Depends(get_current_key),
+    db: DBSession = Depends(get_db),
+) -> None:
+    """删除本人工单（FR-027）；编号不回收（FR-025）；内嵌图片回归暂挂态。"""
+    ticket = db.get(Ticket, ticket_id)
+    if ticket is None or ticket.created_by_key_id != principal.key_id:
+        raise HTTPException(status_code=404, detail="工单不存在")
+    db.execute(
+        Upload.__table__.update()
+        .where(Upload.ticket_id == ticket_id)
+        .values(ticket_id=None)
+    )
+    db.delete(ticket)
+    db.commit()

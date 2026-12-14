@@ -29,6 +29,7 @@ from app.models import (
     Ticket,
     utcnow,
 )
+
 from app.schemas.apikey import GrantResultOut, IssueKeyIn, KeyAdjustIn, KeyCreatedOut, KeyOut
 from app.schemas.project import ArchiveIn, ProjectIn, ProjectOut
 
@@ -251,6 +252,47 @@ def project_keys(
         .all()
     )
     return [_key_out(db, k) for k in keys]
+
+
+@router.get("/projects/{project_id}/tickets", response_model=list[dict])
+def project_tickets(
+    project_id: uuid.UUID,
+    _: Principal = Depends(get_current_admin),
+    db: DBSession = Depends(get_db),
+) -> list[dict]:
+    """项目全部工单 + 提交人姓名（FR-029）；归档可只读；跨人员不去重（FR-030）。"""
+    _get_project(db, project_id)
+    tickets = (
+        db.execute(
+            select(Ticket)
+            .where(Ticket.project_id == project_id)
+            .order_by(Ticket.seq.desc())
+        )
+        .scalars()
+        .all()
+    )
+    out: list[dict] = []
+    for t in tickets:
+        key = db.get(ApiKey, t.created_by_key_id)
+        out.append(
+            {
+                "id": str(t.id),
+                "seq": t.seq,
+                "seq_label": f"#{t.seq:03d}",
+                "project_id": str(t.project_id),
+                "target": t.target,
+                "title": t.title,
+                "cvss_vector": t.cvss_vector,
+                "cvss_score": float(t.cvss_score),
+                "severity": t.severity,
+                "created_at": t.created_at.isoformat(),
+                "created_by": {
+                    "key_id": str(t.created_by_key_id),
+                    "display_name": key.display_name if key else "（已删除）",
+                },
+            }
+        )
+    return out
 
 
 @router.get("/keys", response_model=list[KeyOut])
