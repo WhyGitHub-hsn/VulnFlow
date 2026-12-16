@@ -27,17 +27,32 @@ const session = useSession()
 .project-card {
   width: 260px;
   cursor: pointer;
+  border-radius: 14px;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
+}
+.project-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--el-color-primary-light-5);
+  box-shadow: var(--vf-shadow-lg);
 }
 .project-name {
   font-size: 16px;
   font-weight: 600;
-  margin-bottom: 8px;
+  color: var(--vf-ink);
+  margin-bottom: 10px;
 }
 .project-go {
-  color: #409eff;
+  color: var(--el-color-primary);
   font-size: 13px;
+  transition: letter-spacing 0.15s ease;
+}
+.project-card:hover .project-go {
+  letter-spacing: 1px;
 }
 .hint {
-  color: #909399;
+  color: var(--vf-text-2);
 }
 </style>

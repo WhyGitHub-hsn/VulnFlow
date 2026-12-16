@@ -1,26 +1,109 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
+import { Search } from '@element-plus/icons-vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 
-import { adminListTickets } from '@/api/tickets'
+import { getProject } from '@/api/admin'
+import { adminListTickets, deleteTicket } from '@/api/tickets'
 import { SEVERITY_TAG, SEVERITY_ZH, type Severity } from '@/utils/cvss'
+import { confirmAction } from '@/utils/confirm'
+import type { Project } from '@/api/client'
 import type { Ticket } from '@/api/tickets'
 
 const route = useRoute()
 const projectId = route.params.projectId as string
 const tickets = ref<Ticket[]>([])
+const project = ref<Project | null>(null)
+const loading = ref(false)
+const keyword = ref('')
+const severityFilter = ref<Severity | null>(null)
+
+const severities = Object.keys(SEVERITY_ZH) as Severity[]
+
+const filtered = computed(() =>
+  tickets.value.filter((t) => {
+    if (severityFilter.value && t.severity !== severityFilter.value) return false
+    const kw = keyword.value.trim().toLowerCase()
+    if (!kw) return true
+    const submitter = t.created_by?.display_name ?? ''
+    return `${t.title} ${t.target ?? ''} ${submitter} ${t.seq_label}`.toLowerCase().includes(kw)
+  }),
+)
+
+const emptyText = computed(() =>
+  tickets.value.length === 0 ? '项目下还没有工单' : '没有符合筛选条件的工单',
+)
+
+const isFiltering = computed(() => !!keyword.value.trim() || !!severityFilter.value)
+
+async function remove(t: Ticket) {
+  const ok = await confirmAction(
+    `管理员删除工单 ${t.seq_label}「${t.title}」（提交人：${t.created_by?.display_name ?? '—'}）？编号不会回收。`,
+    '删除工单',
+  )
+  if (!ok) return
+  try {
+    await deleteTicket(t.id)
+    ElMessage.success('已删除')
+    await reloadList()
+  } catch (e) {
+    ElMessage.error((e as Error).message)
+  }
+}
+
+async function reloadList() {
+  loading.value = true
+  try {
+    tickets.value = await adminListTickets(projectId)
+  } catch (e) {
+    ElMessage.error((e as Error).message || '工单汇总加载失败')
+  } finally {
+    loading.value = false
+  }
+}
 
 onMounted(async () => {
-  tickets.value = await adminListTickets(projectId)
+  await reloadList()
+  try {
+    project.value = await getProject(projectId)
+  } catch {
+    /* 项目名仅供标题展示，失败不阻塞 */
+  }
 })
 </script>
 
 <template>
   <div class="page">
+    <div class="page-nav">
+      <el-button link @click="$router.push(`/admin/projects/${projectId}`)">
+        ← 返回项目「{{ project?.name ?? '…' }}」
+      </el-button>
+      <el-button link @click="$router.push('/admin/projects')">← 返回项目列表</el-button>
+    </div>
     <h2>项目工单汇总（全部测试人员）</h2>
     <p class="hint">跨人员的重复漏洞请人工比对处理，系统不做自动去重。</p>
 
-    <el-table :data="tickets" border>
+    <div class="filters">
+      <el-input
+        v-model="keyword"
+        clearable
+        :prefix-icon="Search"
+        placeholder="搜索编号 / 标题 / 目标 / 提交人"
+        style="width: 260px"
+      />
+      <el-select
+        v-model="severityFilter"
+        clearable
+        placeholder="风险等级"
+        style="width: 130px"
+      >
+        <el-option v-for="s in severities" :key="s" :value="s" :label="SEVERITY_ZH[s]" />
+      </el-select>
+      <span v-if="isFiltering" class="count">筛出 {{ filtered.length }} / {{ tickets.length }} 条</span>
+    </div>
+
+    <el-table v-loading="loading" :data="filtered" border>
       <el-table-column label="编号" width="80">
         <template #default="{ row }">{{ row.seq_label }}</template>
       </el-table-column>
@@ -42,7 +125,7 @@ onMounted(async () => {
       <el-table-column label="提交时间" width="170">
         <template #default="{ row }">{{ new Date(row.created_at).toLocaleString('zh-CN') }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="80">
+      <el-table-column label="操作" width="120">
         <template #default="{ row }">
           <el-button
             link
@@ -51,16 +134,32 @@ onMounted(async () => {
           >
             详情
           </el-button>
+          <el-button link type="danger" @click="remove(row)">删除</el-button>
         </template>
       </el-table-column>
-      <template #empty>项目下还没有工单</template>
+      <template #empty>{{ emptyText }}</template>
     </el-table>
   </div>
 </template>
 
 <style scoped>
+.page-nav {
+  margin-bottom: 8px;
+  display: flex;
+  gap: 4px;
+}
 .hint {
-  color: #909399;
+  color: var(--vf-text-2);
   font-size: 13px;
+}
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+.count {
+  color: var(--vf-text-2);
+  font-size: 12px;
 }
 </style>

@@ -1,0 +1,278 @@
+/**
+ * VulnFlow 全局视觉主题（在 element-plus 样式之后引入）。
+ *
+ * 设计基调：墨蓝底 + 靛蓝主色的安全平台风格。
+ * 三层结构：
+ *   1) 设计令牌（--vf-*）
+ *   2) Element Plus 主题变量覆盖（--el-*）
+ *   3) 组件级精修（表格 / 卡片 / 弹窗 / 标签 / 页面标题等）
+ */
+
+/* ---------- 1. 设计令牌 ---------- */
+:root {
+  --vf-ink: #0f172a; /* 深墨蓝（标题 / 头部底色） */
+  --vf-ink-2: #1e293b;
+  --vf-text: #334155;
+  --vf-text-2: #64748b;
+  --vf-line: #e2e8f0;
+  --vf-line-soft: #e8edf5;
+  --vf-bg: #f4f6fb;
+  --vf-primary: #4f46e5;
+  --vf-primary-hover: #4338ca;
+  --vf-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05), 0 2px 8px rgba(15, 23, 42, 0.04);
+  --vf-shadow-lg: 0 4px 12px rgba(15, 23, 42, 0.06), 0 16px 40px rgba(15, 23, 42, 0.1);
+
+  /* 严重度阶梯（经色板校验：CVD ΔE 12.1 / 常视 ΔE 15.5；琥珀对比度 WARN 由可见标签补偿） */
+  --vf-sev-low: #64748b;
+  --vf-sev-medium: #f59e0b;
+  --vf-sev-high: #ea580c;
+  --vf-sev-critical: #991b1c;
+}
+
+/* ---------- 2. Element Plus 主题变量 ---------- */
+:root {
+  --el-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    'Noto Sans SC', sans-serif;
+
+  /* 主色：靛蓝 */
+  --el-color-primary: #4f46e5;
+  --el-color-primary-dark-2: #3f38b7;
+  --el-color-primary-light-3: #847ded;
+  --el-color-primary-light-5: #a7a3f2;
+  --el-color-primary-light-7: #cac8f7;
+  --el-color-primary-light-8: #dcdbfa;
+  --el-color-primary-light-9: #ededfc;
+
+  /* 风险等级阶梯：中=琥珀、高=橙红、严重=深红、低=石板灰 */
+  --el-color-warning: #f59e0b;
+  --el-color-warning-dark-2: #c47e09;
+  --el-color-warning-light-3: #f8bb54;
+  --el-color-warning-light-5: #facf85;
+  --el-color-warning-light-7: #fce2b6;
+  --el-color-warning-light-8: #fdecce;
+  --el-color-warning-light-9: #fef5e7;
+
+  --el-color-danger: #ea580c;
+  --el-color-danger-dark-2: #bb460a;
+  --el-color-danger-light-3: #f08a55;
+  --el-color-danger-light-5: #f5ac85;
+  --el-color-danger-light-7: #f9cdb6;
+  --el-color-danger-light-8: #fbdece;
+  --el-color-danger-light-9: #fdeee7;
+
+  --el-color-error: #991b1c;
+  --el-color-error-dark-2: #7a1616;
+  --el-color-error-light-3: #b85f60;
+  --el-color-error-light-5: #cc8d8e;
+  --el-color-error-light-7: #e0bbbb;
+  --el-color-error-light-8: #ebd1d2;
+  --el-color-error-light-9: #f5e8e8;
+
+  --el-color-info: #64748b;
+  --el-color-info-dark-2: #505d6f;
+  --el-color-info-light-3: #939eae;
+  --el-color-info-light-5: #b2bcc5;
+  --el-color-info-light-7: #d1d5dc;
+  --el-color-info-light-8: #e0e3e8;
+  --el-color-info-light-9: #f0f1f3;
+
+  /* 中性色与圆角 */
+  --el-text-color-primary: #0f172a;
+  --el-text-color-regular: #334155;
+  --el-text-color-secondary: #64748b;
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+  --el-border-color: #dde4ee;
+  --el-border-color-light: #e8edf5;
+  --el-border-color-lighter: #edf1f7;
+  --el-fill-color-light: #f6f8fc;
+  --el-fill-color: #f2f5fa;
+  --el-bg-color-page: #f4f6fb;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1100px 320px at 50% -120px, rgba(99, 102, 241, 0.1) 0%, transparent 65%),
+    var(--vf-bg);
+  color: var(--vf-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ---------- 3. 组件精修 ---------- */
+
+/* 页面标题：左侧渐变竖条，统一识别 */
+.page h2,
+.page .toolbar h2 {
+  position: relative;
+  margin: 0;
+  padding-left: 14px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--vf-ink);
+}
+.page h2::before,
+.page .toolbar h2::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 18px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #6366f1, #4f46e5);
+}
+.page .toolbar h2 {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 卡片 */
+.el-card {
+  border-radius: 12px;
+  border-color: var(--vf-line-soft);
+  box-shadow: var(--vf-shadow-sm);
+}
+
+/* 表格：柔和网格 + 灰底表头 + 轻悬停 */
+.el-table {
+  --el-table-border-color: var(--vf-line-soft);
+  --el-table-header-bg-color: #f8fafc;
+  --el-table-header-text-color: #64748b;
+  --el-table-row-hover-bg-color: #f6f8fe;
+  --el-table-text-color: var(--vf-text);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.el-table th.el-table__cell {
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.4px;
+}
+
+/* 弹窗与消息 */
+.el-dialog {
+  border-radius: 14px;
+  box-shadow: var(--vf-shadow-lg);
+}
+.el-message-box {
+  border-radius: 12px;
+}
+
+/* 标签：去掉描边、字重 500，更像成体系的徽章 */
+.el-tag {
+  border: none;
+  font-weight: 500;
+}
+
+/* 主按钮：轻微投影提层次 */
+.el-button--primary {
+  box-shadow: 0 1px 2px rgba(79, 70, 229, 0.3);
+}
+.el-button--primary.is-link {
+  box-shadow: none;
+}
+
+/* 描述列表 */
+.el-descriptions {
+  --el-descriptions-item-bordered-label-background: #f8fafc;
+}
+.el-descriptions__label {
+  color: var(--vf-text-2);
+}
+
+/* 空状态 */
+.el-table__empty-text {
+  color: var(--vf-text-2);
+  line-height: 2;
+}
+
+/* 工单详情视图：整块卡片化 */
+.ticket-view {
+  background: #fff;
+  border: 1px solid var(--vf-line-soft);
+  border-radius: 14px;
+  padding: 24px 28px;
+  box-shadow: var(--vf-shadow-sm);
+}
+
+/* ---------- 富文本查看态（与编辑器排版一致；标签为 Word 转换契约） ---------- */
+.rich-content {
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--vf-text);
+  word-break: break-word;
+}
+.rich-content p {
+  margin: 4px 0;
+}
+.rich-content h1,
+.rich-content h2,
+.rich-content h3 {
+  margin: 12px 0 6px;
+  color: var(--vf-ink);
+  font-weight: 600;
+}
+.rich-content h1 { font-size: 1.35em; }
+.rich-content h2 { font-size: 1.2em; }
+.rich-content h3 { font-size: 1.08em; }
+.rich-content ul,
+.rich-content ol {
+  padding-left: 22px;
+  margin: 4px 0;
+}
+.rich-content blockquote {
+  border-left: 3px solid var(--el-color-primary-light-7);
+  background: var(--el-fill-color-light);
+  margin: 6px 0;
+  padding: 6px 12px;
+  border-radius: 0 6px 6px 0;
+  color: var(--vf-text-2);
+}
+.rich-content pre {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.rich-content code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.92em;
+  background: var(--el-fill-color);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.rich-content pre code {
+  background: transparent;
+  padding: 0;
+  color: inherit;
+}
+.rich-content img {
+  max-width: 100%;
+  border-radius: 6px;
+  margin: 6px 0;
+}
+.rich-content a {
+  color: var(--el-color-primary);
+}
+.rich-content hr {
+  border: none;
+  border-top: 1px solid var(--vf-line);
+  margin: 10px 0;
+}
+/* 描述列表内的行内富文本（漏洞位置） */
+.rich-inline > *:first-child {
+  margin-top: 0;
+}
+.rich-inline > *:last-child {
+  margin-bottom: 0;
+}
