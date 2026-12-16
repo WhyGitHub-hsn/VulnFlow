@@ -9,6 +9,15 @@ const router = createRouter({
     { path: '/login', name: 'login', component: () => import('@/views/Login.vue') },
     { path: '/select', name: 'select', component: () => import('@/views/ProjectSelect.vue') },
     {
+      path: '/dashboard',
+      name: 'dashboard',
+      component: () => import('@/views/admin/Dashboard.vue'),
+    },
+    {
+      path: '/admin/dashboard',
+      redirect: '/dashboard',
+    },
+    {
       path: '/admin/projects',
       name: 'admin-projects',
       component: () => import('@/views/admin/Projects.vue'),
