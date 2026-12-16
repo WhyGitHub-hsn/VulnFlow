@@ -32,3 +32,7 @@ pgdata/
 .DS_Store
 Thumbs.db
 *.swp
+
+# 本地运行产物（测试上传残留 / 环境临时镜像配置）
+backend/data/
+frontend/.npmrc
