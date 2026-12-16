@@ -1,13 +1,18 @@
 <script setup lang="ts">
+import { ElMessage } from 'element-plus'
 import { computed } from 'vue'
 
 import { SEVERITY_TAG, SEVERITY_ZH, type Severity } from '@/utils/cvss'
+import { copyText } from '@/utils/clipboard'
+import { looksLikeHtml } from '@/utils/rich'
 import type { Ticket } from '@/api/tickets'
 
 const props = defineProps<{
   ticket: Ticket
-  /** 测试人员本人工单时展示编辑/删除 */
-  editable?: boolean
+  /** 可编辑（测试人员本人且操作授权含编辑） */
+  canEdit?: boolean
+  /** 可删除（本人 edit_delete 级别或管理员） */
+  canRemove?: boolean
   /** 展示提交人（管理员视图） */
   showSubmitter?: boolean
 }>()
@@ -17,6 +22,24 @@ defineEmits<{
 }>()
 
 const stepsHtml = computed(() => props.ticket.steps_html ?? '')
+
+// 描述/位置/payload：新工单为消毒后的语义化 HTML；历史工单为纯文本（走转义渲染）
+const descriptionIsHtml = computed(() => looksLikeHtml(props.ticket.description))
+const locationIsHtml = computed(() => looksLikeHtml(props.ticket.location))
+const payloadIsHtml = computed(() => looksLikeHtml(props.ticket.payload))
+
+async function copyVector() {
+  const ok = await copyText(props.ticket.cvss_vector)
+  if (ok) ElMessage.success('CVSS 向量已复制')
+  else ElMessage.error('复制失败，请手动选择复制')
+}
+
+async function copyLink() {
+  const url = `${location.origin}/tickets/${props.ticket.id}`
+  const ok = await copyText(url)
+  if (ok) ElMessage.success('工单链接已复制')
+  else ElMessage.error('复制失败，请手动选择复制')
+}
 </script>
 
 <template>
@@ -36,9 +59,16 @@ const stepsHtml = computed(() => props.ticket.steps_html ?? '')
 
     <el-descriptions :column="2" border>
       <el-descriptions-item label="被测目标">{{ ticket.target || '—' }}</el-descriptions-item>
-      <el-descriptions-item label="漏洞位置">{{ ticket.location || '—' }}</el-descriptions-item>
+      <el-descriptions-item label="漏洞位置">
+        <span v-if="locationIsHtml" class="rich-content rich-inline" v-html="ticket.location" />
+        <template v-else>{{ ticket.location || '—' }}</template>
+      </el-descriptions-item>
       <el-descriptions-item label="CVSS 向量" :span="2">
-        <span class="mono">{{ ticket.cvss_vector }}</span>
+        <span class="vector-line">
+          <span class="mono">{{ ticket.cvss_vector }}</span>
+          <el-button link type="primary" size="small" @click="copyVector">复制</el-button>
+          <el-button link size="small" @click="copyLink">复制链接</el-button>
+        </span>
       </el-descriptions-item>
       <el-descriptions-item v-if="showSubmitter" label="提交人">
         {{ ticket.created_by?.display_name }}
@@ -49,23 +79,32 @@ const stepsHtml = computed(() => props.ticket.steps_html ?? '')
     </el-descriptions>
 
     <el-divider content-position="left">漏洞描述</el-divider>
-    <p class="pre-wrap">{{ ticket.description || '—' }}</p>
+    <div v-if="descriptionIsHtml" class="rich-content" v-html="ticket.description" />
+    <p v-else class="pre-wrap">{{ ticket.description || '—' }}</p>
 
     <el-divider content-position="left">payload</el-divider>
-    <pre class="payload mono">{{ ticket.payload || '—' }}</pre>
+    <div v-if="payloadIsHtml" class="rich-content" v-html="ticket.payload" />
+    <pre v-else class="payload mono">{{ ticket.payload || '—' }}</pre>
 
     <el-divider content-position="left">复现步骤</el-divider>
     <div class="steps" v-html="stepsHtml"></div>
     <p v-if="!stepsHtml" class="empty">—</p>
 
-    <div v-if="editable" class="actions">
-      <el-button type="primary" @click="$emit('edit')">编辑</el-button>
-      <el-button type="danger" @click="$emit('remove')">删除</el-button>
+    <div v-if="canEdit || canRemove" class="actions">
+      <el-button v-if="canEdit" type="primary" @click="$emit('edit')">编辑</el-button>
+      <el-button v-if="canRemove" type="danger" @click="$emit('remove')">删除</el-button>
     </div>
   </div>
 </template>
 
 <style scoped>
+.vector-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  word-break: break-all;
+}
 .head {
   display: flex;
   justify-content: space-between;
