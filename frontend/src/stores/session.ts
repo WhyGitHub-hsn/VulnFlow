@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 
 import { api, type ProjectBrief } from '@/api/client'
 import { adminLogin as apiAdminLogin, keyLogin, logout as apiLogout } from '@/api/auth'
+import { normalizeLevel, type OperationLevel } from '@/utils/permissions'
 
 export const useSession = defineStore('session', {
   state: () => ({
@@ -21,6 +22,12 @@ export const useSession = defineStore('session', {
         return { name: 'select' }
       }
       return { name: 'login' }
+    },
+    /** 当前 key 在指定项目内的操作授权级别（edit_delete / edit / view） */
+    levelOf(projectId: string | undefined | null): OperationLevel {
+      if (this.principal !== 'key' || !projectId) return 'edit_delete'
+      const p = this.projects.find((x) => x.id === projectId)
+      return normalizeLevel(p?.operation_level)
     },
     reset() {
       this.principal = null

@@ -7,7 +7,14 @@ from datetime import timedelta
 
 from sqlalchemy.orm import Session as DBSession
 
-from app.core.security import generate_key_plaintext, hash_password, issue_session, sha256_hex
+from app.core.security import (
+    encrypt_key,
+    generate_key_plaintext,
+    hash_password,
+    issue_session,
+    mask_key,
+    sha256_hex,
+)
 from app.models import (
     KEY_ACTIVE,
     PRINCIPAL_ADMIN,
@@ -51,6 +58,8 @@ def create_key(
     key = ApiKey(
         display_name=display_name,
         key_hash=sha256_hex(plaintext),
+        key_masked=mask_key(plaintext),
+        key_encrypted=encrypt_key(plaintext),
         issued_by=admin.id,
         expires_at=expires_at or (utcnow() + timedelta(days=days)),
         status=status,

@@ -10,8 +10,11 @@ from sqlalchemy.orm import Session as DBSession
 from app.core.config import get_settings
 from app.core.security import (
     Principal,
+    decrypt_key,
+    encrypt_key,
     generate_key_plaintext,
     get_current_admin,
+    mask_key,
     revoke_key_sessions,
     sha256_hex,
 )
@@ -19,6 +22,7 @@ from app.db import get_db
 from app.models import (
     KEY_ACTIVE,
     KEY_REVOKED,
+    OP_EDIT_DELETE,
     PROJECT_ACTIVE,
     PROJECT_ARCHIVED,
     PROJECT_DELETED,
@@ -29,7 +33,14 @@ from app.models import (
     Ticket,
     utcnow,
 )
-from app.schemas.apikey import GrantResultOut, IssueKeyIn, KeyAdjustIn, KeyCreatedOut, KeyOut
+from app.schemas.apikey import (
+    GrantLevelOut,
+    GrantResultOut,
+    IssueKeyIn,
+    KeyAdjustIn,
+    KeyCreatedOut,
+    KeyOut,
+)
 from app.schemas.project import ArchiveIn, ProjectIn, ProjectOut
 
 router = APIRouter()
@@ -55,8 +66,10 @@ def key_status(key: ApiKey) -> str:
 
 
 def _key_out(db: DBSession, key: ApiKey) -> KeyOut:
-    project_ids = db.scalars(
-        select(KeyProjectGrant.project_id).where(KeyProjectGrant.key_id == key.id)
+    rows = db.execute(
+        select(KeyProjectGrant.project_id, KeyProjectGrant.operation_level).where(
+            KeyProjectGrant.key_id == key.id
+        )
     ).all()
     return KeyOut(
         id=key.id,
@@ -64,7 +77,11 @@ def _key_out(db: DBSession, key: ApiKey) -> KeyOut:
         status=key_status(key),
         expires_at=key.expires_at,
         created_at=key.created_at,
-        project_ids=list(project_ids),
+        key_masked=key.key_masked,
+        project_ids=[pid for pid, _ in rows],
+        project_grants=[
+            GrantLevelOut(project_id=pid, operation_level=level) for pid, level in rows
+        ],
     )
 
 
@@ -197,33 +214,51 @@ def issue_key(
     if project.status != PROJECT_ACTIVE:
         raise HTTPException(status_code=400, detail="项目已归档，不能签发 key")
 
-    extra_ids = list(dict.fromkeys(payload.extra_project_ids))  # 去重保序
-    extras: list[Project] = []
-    for pid in extra_ids:
-        if pid == project.id:
-            continue
-        p = db.get(Project, pid)
-        if p is None or p.status != PROJECT_ACTIVE:
-            raise HTTPException(status_code=400, detail="要追加授权的项目不存在或不可用")
-        extras.append(p)
+    if payload.grants:
+        # 显式授权列表（含操作授权级别），去重保序
+        level_by_pid: dict[uuid.UUID, str] = {}
+        for g in payload.grants:
+            level_by_pid[g.project_id] = g.operation_level
+        grant_targets: list[tuple[Project, str]] = []
+        for pid, level in level_by_pid.items():
+            p = db.get(Project, pid)
+            if p is None or p.status != PROJECT_ACTIVE:
+                raise HTTPException(status_code=400, detail="要授权的项目不存在或不可用")
+            grant_targets.append((p, level))
+    else:
+        extra_ids = list(dict.fromkeys(payload.extra_project_ids))  # 去重保序
+        extras: list[Project] = []
+        for pid in extra_ids:
+            if pid == project.id:
+                continue
+            p = db.get(Project, pid)
+            if p is None or p.status != PROJECT_ACTIVE:
+                raise HTTPException(status_code=400, detail="要追加授权的项目不存在或不可用")
+            extras.append(p)
+        grant_targets = [(project, OP_EDIT_DELETE), *((p, OP_EDIT_DELETE) for p in extras)]
 
     settings = get_settings()
     plaintext = generate_key_plaintext()
     key = ApiKey(
         display_name=payload.display_name,
         key_hash=sha256_hex(plaintext),
+        key_masked=mask_key(plaintext),
+        key_encrypted=encrypt_key(plaintext),
         issued_by=principal.admin_id,
         expires_at=utcnow() + timedelta(days=payload.expires_days),
     )
     db.add(key)
     db.flush()
-    for p in [project, *extras]:
+    for p, level in grant_targets:
         db.add(
-            KeyProjectGrant(key_id=key.id, project_id=p.id, granted_by=principal.admin_id)
+            KeyProjectGrant(
+                key_id=key.id, project_id=p.id, granted_by=principal.admin_id,
+                operation_level=level,
+            )
         )
     db.commit()
 
-    granted_ids = [project.id, *(p.id for p in extras)]
+    granted_ids = [p.id for p, _ in grant_targets]
     return KeyCreatedOut(
         key_id=key.id,
         display_name=key.display_name,
@@ -244,7 +279,10 @@ def project_keys(
         db.execute(
             select(ApiKey)
             .join(KeyProjectGrant, KeyProjectGrant.key_id == ApiKey.id)
-            .where(KeyProjectGrant.project_id == project_id)
+            .where(
+                KeyProjectGrant.project_id == project_id,
+                ApiKey.deleted_at.is_(None),
+            )
             .order_by(ApiKey.created_at)
         )
         .scalars()
@@ -301,7 +339,11 @@ def list_keys(
     _: Principal = Depends(get_current_admin),
     db: DBSession = Depends(get_db),
 ) -> list[KeyOut]:
-    query = select(ApiKey).order_by(ApiKey.created_at)
+    query = (
+        select(ApiKey)
+        .where(ApiKey.deleted_at.is_(None))
+        .order_by(ApiKey.created_at)
+    )
     keys = db.scalars(query).all()
     if project_id is not None:
         granted_ids = set(
@@ -323,7 +365,7 @@ def revoke_key(
     key_id: uuid.UUID, _: Principal = Depends(get_current_admin), db: DBSession = Depends(get_db)
 ) -> KeyOut:
     key = db.get(ApiKey, key_id)
-    if key is None:
+    if key is None or key.deleted_at is not None:
         raise HTTPException(status_code=404, detail="key 不存在")
     if key.status != KEY_REVOKED:  # 幂等
         key.status = KEY_REVOKED
@@ -331,6 +373,44 @@ def revoke_key(
         db.commit()
         revoke_key_sessions(db, key.id)
     return _key_out(db, key)
+
+
+@router.delete("/keys/{key_id}", status_code=200)
+def delete_key_record(
+    key_id: uuid.UUID, _: Principal = Depends(get_current_admin), db: DBSession = Depends(get_db)
+) -> dict:
+    """删除 key 记录（软删）：仅已吊销/已过期可删；历史工单提交人显示保留。"""
+    key = db.get(ApiKey, key_id)
+    if key is None or key.deleted_at is not None:
+        raise HTTPException(status_code=404, detail="key 不存在")
+    if key_status(key) == "active":
+        raise HTTPException(
+            status_code=400, detail="有效 key 不能删除，请先吊销（或等其自然过期）"
+        )
+    key.deleted_at = utcnow()
+    revoke_key_sessions(db, key.id)
+    db.commit()
+    return {"detail": "key 记录已删除"}
+
+
+@router.get("/keys/{key_id}/reveal")
+def reveal_key(
+    key_id: uuid.UUID, _: Principal = Depends(get_current_admin), db: DBSession = Depends(get_db)
+) -> dict:
+    """管理员回查 key 完整明文（Fernet 解密；仅签发过加密明文的 key 可查）。"""
+    key = db.get(ApiKey, key_id)
+    if key is None or key.deleted_at is not None:
+        raise HTTPException(status_code=404, detail="key 不存在")
+    if not key.key_encrypted:
+        raise HTTPException(
+            status_code=404, detail="该 key 签发于回查功能上线前，明文无法还原"
+        )
+    plaintext = decrypt_key(key.key_encrypted)
+    if plaintext is None:
+        raise HTTPException(
+            status_code=410, detail="解密失败：KEY_ENCRYPTION_KEY 配置可能已变更"
+        )
+    return {"key": plaintext, "masked": key.key_masked}
 
 
 @router.post("/keys/{key_id}/grants", response_model=GrantResultOut)
@@ -341,7 +421,7 @@ def adjust_grant(
     db: DBSession = Depends(get_db),
 ) -> GrantResultOut:
     key = db.get(ApiKey, key_id)
-    if key is None:
+    if key is None or key.deleted_at is not None:
         raise HTTPException(status_code=404, detail="key 不存在")
     project = db.get(Project, payload.project_id)
     if project is None or project.status == PROJECT_DELETED:
@@ -354,15 +434,28 @@ def adjust_grant(
         )
     )
     if payload.action == "grant":
+        level = payload.operation_level or OP_EDIT_DELETE
         if existing is None:
             db.add(
                 KeyProjectGrant(
                     key_id=key_id,
                     project_id=payload.project_id,
                     granted_by=principal.admin_id,
+                    operation_level=level,
                 )
             )
             db.commit()
+        elif existing.operation_level != level:
+            # 重复授权视为更新操作级别
+            existing.operation_level = level
+            db.commit()
+    elif payload.action == "set_level":
+        if existing is None:
+            raise HTTPException(status_code=404, detail="该 key 未授权此项目，请先 grant")
+        if payload.operation_level is None:
+            raise HTTPException(status_code=400, detail="set_level 需要提供 operation_level")
+        existing.operation_level = payload.operation_level
+        db.commit()
     else:
         if existing is not None:
             db.execute(

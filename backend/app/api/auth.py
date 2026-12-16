@@ -36,10 +36,11 @@ _KEY_ERRORS = {
 }
 
 
-def _active_projects_for_key(db: DBSession, key_id: uuid.UUID) -> list[Project]:
+def _active_projects_for_key(db: DBSession, key_id: uuid.UUID) -> list[tuple[Project, str]]:
+    """返回 (项目, 操作授权级别) 列表；级别来自授权行（缺省 edit_delete 兼容）。"""
     rows = (
         db.execute(
-            select(Project)
+            select(Project, KeyProjectGrant.operation_level)
             .join(KeyProjectGrant, KeyProjectGrant.project_id == Project.id)
             .where(
                 KeyProjectGrant.key_id == key_id,
@@ -47,10 +48,9 @@ def _active_projects_for_key(db: DBSession, key_id: uuid.UUID) -> list[Project]:
             )
             .order_by(Project.created_at)
         )
-        .scalars()
         .all()
     )
-    return list(rows)
+    return [(p, level or "edit_delete") for p, level in rows]
 
 
 @router.post("/admin/login")
@@ -90,9 +90,9 @@ def key_login(
 
     body: dict = {"principal": "key", "display_name": key.display_name}
     if len(projects) == 1:
-        body["redirect_project_id"] = projects[0].id
+        body["redirect_project_id"] = projects[0][0].id
     body["projects"] = [
-        {"id": p.id, "name": p.name} for p in projects
+        {"id": p.id, "name": p.name, "operation_level": level} for p, level in projects
     ]
     return body
 
@@ -114,8 +114,8 @@ def me(
     body = MeOut(principal=principal.principal_type, display_name=principal.display_name)
     if principal.principal_type == "key":
         projects = _active_projects_for_key(db, principal.key_id)
-        body.projects = [ProjectBrief(id=p.id, name=p.name) for p in projects]
+        body.projects = [ProjectBrief(id=p.id, name=p.name, operation_level=level) for p, level in projects]
         if len(projects) == 1:
-            body.redirect_project_id = projects[0].id
+            body.redirect_project_id = projects[0][0].id
         body.expires_at = principal.key.expires_at
     return body

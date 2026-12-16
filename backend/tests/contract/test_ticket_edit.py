@@ -81,12 +81,12 @@ async def test_other_key_cannot_edit_or_delete(client, db):
     assert (await client.delete(f"/api/tickets/{ticket['id']}")).status_code == 404
 
 
-async def test_admin_cannot_edit_tester_ticket(client, db):
-    """FR-027：编辑/删除仅限提交人，管理员无权改测试人员的工单。"""
+async def test_admin_cannot_edit_but_can_delete_tester_ticket(client, db):
+    """编辑仅限提交人（管理员无编辑权）；删除管理员与提交人均可（新权限模型）。"""
     admin, project, key, other, ticket = await _make_ticket(client, db)
     _auth(client, admin_session(db, admin))
     resp = await client.patch(
         f"/api/tickets/{ticket['id']}", json={"title": "管理员改", "cvss_vector": VECTOR}
     )
     assert resp.status_code == 403
-    assert (await client.delete(f"/api/tickets/{ticket['id']}")).status_code == 403
+    assert (await client.delete(f"/api/tickets/{ticket['id']}")).status_code == 204

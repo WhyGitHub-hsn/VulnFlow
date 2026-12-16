@@ -52,7 +52,6 @@ async def test_login_multiple_projects_shows_selector(client, db):
 
 async def test_login_rejections_are_distinguishable(client, db):
     admin = create_admin(db)
-    project = create_project(db)
     from datetime import timedelta
 
     _ok, _ok_plain = create_key(db, admin)

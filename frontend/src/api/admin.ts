@@ -34,7 +34,13 @@ export function projectKeys(projectId: string): Promise<KeyItem[]> {
 
 export function issueKey(
   projectId: string,
-  data: { display_name: string; expires_days?: number; extra_project_ids?: string[] },
+  data: {
+    display_name: string
+    expires_days?: number
+    extra_project_ids?: string[]
+    /** 显式授权列表（含操作授权级别）；提供时忽略 extra_project_ids */
+    grants?: { project_id: string; operation_level: string }[]
+  },
 ): Promise<KeyCreated> {
   return api<KeyCreated>(`/api/admin/projects/${projectId}/keys`, {
     method: 'POST',
@@ -54,13 +60,28 @@ export function revokeKey(keyId: string): Promise<KeyItem> {
   return api<KeyItem>(`/api/admin/keys/${keyId}/revoke`, { method: 'POST' })
 }
 
+/** 删除 key 记录（软删；仅已吊销/已过期可删） */
+export function deleteKeyRecord(keyId: string): Promise<{ detail: string }> {
+  return api(`/api/admin/keys/${keyId}`, { method: 'DELETE' })
+}
+
+/** 管理员回查 key 完整明文（Fernet 解密） */
+export function revealKey(keyId: string): Promise<{ key: string; masked: string | null }> {
+  return api(`/api/admin/keys/${keyId}/reveal`)
+}
+
 export function adjustGrant(
   keyId: string,
   projectId: string,
-  action: 'grant' | 'revoke',
+  action: 'grant' | 'revoke' | 'set_level',
+  operationLevel?: string,
 ): Promise<{ granted_project_ids: string[] }> {
   return api(`/api/admin/keys/${keyId}/grants`, {
     method: 'POST',
-    body: JSON.stringify({ project_id: projectId, action }),
+    body: JSON.stringify({
+      project_id: projectId,
+      action,
+      ...(operationLevel ? { operation_level: operationLevel } : {}),
+    }),
   })
 }

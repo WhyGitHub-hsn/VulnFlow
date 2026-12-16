@@ -18,6 +18,7 @@ class KeyLoginIn(BaseModel):
 class ProjectBrief(BaseModel):
     id: uuid.UUID
     name: str
+    operation_level: str = "edit_delete"  # edit_delete / edit / view
 
 
 class MeOut(BaseModel):

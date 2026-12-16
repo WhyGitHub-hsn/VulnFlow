@@ -1,7 +1,8 @@
 """安全件（T009 / research D-07）：
 
 - 管理员口令：argon2id 慢哈希
-- key 凭证：vf_<32位base62> 密码学随机，仅存 SHA-256 摘要（高熵凭证快速哈希为业界通行做法）
+- key 凭证：vf_<32位base62> 密码学随机；登录校验用 SHA-256 摘要，
+  另存 Fernet 加密明文供管理员回查（密钥来自 KEY_ENCRYPTION_KEY 配置）
 - 会话：服务端会话表，Cookie 只携带随机 token；key 会话随 key 可用性实时判定
 """
 
@@ -13,6 +14,7 @@ from dataclasses import dataclass
 
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
+from cryptography.fernet import Fernet
 from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DBSession
@@ -142,7 +144,12 @@ def resolve_session(db: DBSession, request: Request) -> Principal | None:
 
     if record.principal_type == PRINCIPAL_KEY:
         key = db.get(ApiKey, record.key_id)
-        if key is None or key.status != KEY_ACTIVE or now >= key.expires_at:
+        if (
+            key is None
+            or key.status != KEY_ACTIVE
+            or key.deleted_at is not None
+            or now >= key.expires_at
+        ):
             return None
         return Principal(PRINCIPAL_KEY, key_id=record.key_id, key=key)
 
@@ -199,6 +206,40 @@ def login_key(db: DBSession, plaintext: str) -> ApiKey | str:
 # ---------------- 授权辅助 ----------------
 
 
+def mask_key(plaintext: str) -> str:
+    """脱敏标识：保留前 7 位（vf_ + 4 位）与末 4 位，中段打码。例：vf_9ITL****ab3x。"""
+    if len(plaintext) <= 11:
+        return "vf_****"
+    return f"{plaintext[:7]}****{plaintext[-4:]}"
+
+
+def _key_fernet() -> Fernet:
+    """由部署配置的 key_encryption_key 派生 Fernet 实例（SHA-256 → urlsafe b64）。"""
+    import base64
+
+    from app.core.config import get_settings
+
+    secret = get_settings().key_encryption_key.encode()
+    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(secret).digest()))
+
+
+def encrypt_key(plaintext: str) -> str:
+    """key 明文加密入库（可回查）；密钥由 KEY_ENCRYPTION_KEY 配置。"""
+    return _key_fernet().encrypt(plaintext.encode()).decode()
+
+
+def decrypt_key(token: str) -> str | None:
+    """解密 key 明文；密文损坏或加密密钥已变更时返回 None。"""
+    import binascii
+
+    from cryptography.fernet import InvalidToken
+
+    try:
+        return _key_fernet().decrypt(token.encode()).decode()
+    except (InvalidToken, binascii.Error, UnicodeDecodeError):
+        return None
+
+
 def key_can_access_project(db: DBSession, key_id: uuid.UUID, project_id: uuid.UUID) -> bool:
     """有效授权 = 授权行存在 && 项目 active（data-model 派生规则）。"""
     grant = db.scalar(
@@ -210,6 +251,21 @@ def key_can_access_project(db: DBSession, key_id: uuid.UUID, project_id: uuid.UU
         return False
     project = db.get(Project, project_id)
     return project is not None and project.status == PROJECT_ACTIVE
+
+
+def key_grant_level(db: DBSession, key_id: uuid.UUID, project_id: uuid.UUID) -> str | None:
+    """key 在项目内的操作授权级别；无有效授权（无行或项目非 active）返回 None。"""
+    grant = db.scalar(
+        select(KeyProjectGrant).where(
+            KeyProjectGrant.key_id == key_id, KeyProjectGrant.project_id == project_id
+        )
+    )
+    if grant is None:
+        return None
+    project = db.get(Project, project_id)
+    if project is None or project.status != PROJECT_ACTIVE:
+        return None
+    return grant.operation_level
 
 
 # ---------------- FastAPI 依赖 ----------------

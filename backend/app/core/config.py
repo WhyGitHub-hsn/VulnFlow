@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     session_ttl_hours: int = 12  # 管理员会话时长；key 会话随 key 实时判定
     key_default_days: int = 7
 
+    # key 明文的加密回查密钥（Fernet/SHA-256 派生）。生产环境务必修改；
+    # 变更后旧密文将无法解密（表现为"该 key 无法还原"）
+    key_encryption_key: str = "vulnflow-default-key-encryption-key"
+
     # 上传
     upload_dir: str = "./data/uploads"
     upload_max_bytes: int = 5 * 1024 * 1024  # FR-023：单张 ≤5MB
