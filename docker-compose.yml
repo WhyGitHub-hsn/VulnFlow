@@ -21,6 +21,7 @@ services:
         # 受限网络下可用环境变量切换 PyPI 镜像源，如
         # PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
         PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
     environment:
       DATABASE_URL: postgresql+psycopg://vulnflow:vulnflow@db:5432/vulnflow
       TZ: ${TZ:-Asia/Shanghai}

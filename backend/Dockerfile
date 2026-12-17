@@ -1,8 +1,10 @@
 # ---- 阶段 1：构建前端静态产物 ----
-FROM node:20-alpine AS web
+FROM node:22-alpine AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+# 可通过构建参数切换 npm 镜像源（受限网络下如 ZTE Artifactory / npmmirror）
+ARG NPM_REGISTRY=https://registry.npmjs.org
+RUN npm ci --registry="${NPM_REGISTRY}"
 COPY frontend/ ./
 RUN npm run build
 
