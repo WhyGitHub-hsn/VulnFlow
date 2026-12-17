@@ -103,16 +103,18 @@ async function remove(p: Project) {
       <el-table-column prop="active_key_count" label="有效 key" width="100" />
       <el-table-column label="操作" width="220">
         <template #default="{ row }">
-          <el-button link type="primary" @click="$router.push(`/admin/projects/${row.id}`)">
-            管理
-          </el-button>
-          <el-button link @click="$router.push(`/admin/projects/${row.id}/tickets`)">
-            工单汇总
-          </el-button>
-          <el-button link type="warning" @click="toggleArchive(row)">
-            {{ row.status === 'active' ? '归档' : '恢复' }}
-          </el-button>
-          <el-button link type="danger" @click="remove(row)">删除</el-button>
+          <div class="row-actions">
+            <el-button link type="primary" @click="$router.push(`/admin/projects/${row.id}`)">
+              管理
+            </el-button>
+            <el-button link @click="$router.push(`/admin/projects/${row.id}/tickets`)">
+              工单汇总
+            </el-button>
+            <el-button link type="warning" @click="toggleArchive(row)">
+              {{ row.status === 'active' ? '归档' : '恢复' }}
+            </el-button>
+            <el-button link type="danger" @click="remove(row)">删除</el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -139,5 +141,21 @@ async function remove(p: Project) {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+/* 操作栏：四个 link 按钮固定单行，间距用 padding 控制（覆盖默认 sibling margin） */
+.row-actions {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.row-actions .el-button {
+  margin-left: 0;
+  padding: 0 6px;
+}
+
+.row-actions .el-button:first-child {
+  padding-left: 0;
 }
 </style>

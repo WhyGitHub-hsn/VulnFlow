@@ -46,7 +46,7 @@ async function copyLink() {
   <div class="ticket-view" v-if="ticket">
     <div class="head">
       <h2>
-        <span class="mono">{{ ticket.seq_label }}</span>
+        <span class="mono seq">{{ ticket.seq_label }}</span>
         {{ ticket.title }}
       </h2>
       <div class="badges">
@@ -78,17 +78,23 @@ async function copyLink() {
       </el-descriptions-item>
     </el-descriptions>
 
-    <el-divider content-position="left">漏洞描述</el-divider>
-    <div v-if="descriptionIsHtml" class="rich-content" v-html="ticket.description" />
-    <p v-else class="pre-wrap">{{ ticket.description || '—' }}</p>
+    <section class="section">
+      <h3 class="section-title">漏洞描述</h3>
+      <div v-if="descriptionIsHtml" class="rich-content" v-html="ticket.description" />
+      <p v-else class="pre-wrap">{{ ticket.description || '—' }}</p>
+    </section>
 
-    <el-divider content-position="left">payload</el-divider>
-    <div v-if="payloadIsHtml" class="rich-content" v-html="ticket.payload" />
-    <pre v-else class="payload mono">{{ ticket.payload || '—' }}</pre>
+    <section class="section">
+      <h3 class="section-title">payload</h3>
+      <div v-if="payloadIsHtml" class="rich-content" v-html="ticket.payload" />
+      <pre v-else class="payload mono">{{ ticket.payload || '—' }}</pre>
+    </section>
 
-    <el-divider content-position="left">复现步骤</el-divider>
-    <div class="steps" v-html="stepsHtml"></div>
-    <p v-if="!stepsHtml" class="empty">—</p>
+    <section class="section">
+      <h3 class="section-title">复现步骤</h3>
+      <div class="steps rich-content" v-html="stepsHtml"></div>
+      <p v-if="!stepsHtml" class="empty">—</p>
+    </section>
 
     <div v-if="canEdit || canRemove" class="actions">
       <el-button v-if="canEdit" type="primary" @click="$emit('edit')">编辑</el-button>
@@ -109,39 +115,73 @@ async function copyLink() {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
 }
 .head h2 {
   margin: 0;
+  min-width: 0;
+}
+.seq {
+  margin-right: 6px;
 }
 .badges {
   display: flex;
   gap: 8px;
 }
+
+/* 小节：标题带渐变竖条（与页面标题母题一致），字号压过正文形成层级 */
+.section {
+  margin-top: 24px;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--vf-ink);
+}
+.section-title::before {
+  content: '';
+  flex: none;
+  width: 4px;
+  height: 15px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #6366f1, #4f46e5);
+}
+
 .pre-wrap {
   white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
 }
 .payload {
-  background: #f4f4f5;
-  border-radius: 6px;
-  padding: 12px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12.5px;
+  border-radius: 8px;
+  padding: 10px 12px;
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-all;
+  margin: 0;
 }
 .steps :deep(img) {
   max-width: 100%;
   border-radius: 4px;
 }
-.steps :deep(pre) {
-  background: #f4f4f5;
-  padding: 8px;
-  border-radius: 4px;
-}
 .empty {
   color: #909399;
+  margin: 0;
 }
 .actions {
-  margin-top: 18px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--vf-line-soft);
 }
 </style>

@@ -217,9 +217,10 @@ body {
   color: var(--vf-ink);
   font-weight: 600;
 }
-.rich-content h1 { font-size: 1.35em; }
-.rich-content h2 { font-size: 1.2em; }
-.rich-content h3 { font-size: 1.08em; }
+/* 内部标题保持低于小节标题（16px），层级：工单标题 > 小节标题 > 正文内部标题 > 正文 */
+.rich-content h1 { font-size: 1.18em; }
+.rich-content h2 { font-size: 1.1em; }
+.rich-content h3 { font-size: 1.04em; }
 .rich-content ul,
 .rich-content ol {
   padding-left: 22px;

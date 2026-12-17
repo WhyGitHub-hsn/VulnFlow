@@ -1,41 +1,62 @@
 <script setup lang="ts">
 import { ElMessage } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
-import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import { getProject } from '@/api/admin'
 import { adminListTickets, deleteTicket } from '@/api/tickets'
 import { SEVERITY_TAG, SEVERITY_ZH, type Severity } from '@/utils/cvss'
 import { confirmAction } from '@/utils/confirm'
+import {
+  filterTickets,
+  isFilteringTickets,
+  parseTicketFilters,
+  ticketFiltersToQuery,
+} from '@/utils/ticketFilters'
 import type { Project } from '@/api/client'
 import type { Ticket } from '@/api/tickets'
 
 const route = useRoute()
+const router = useRouter()
 const projectId = route.params.projectId as string
 const tickets = ref<Ticket[]>([])
 const project = ref<Project | null>(null)
 const loading = ref(false)
 const keyword = ref('')
 const severityFilter = ref<Severity | null>(null)
+const dateRange = ref<[string, string] | null>(null)
 
 const severities = Object.keys(SEVERITY_ZH) as Severity[]
 
-const filtered = computed(() =>
-  tickets.value.filter((t) => {
-    if (severityFilter.value && t.severity !== severityFilter.value) return false
-    const kw = keyword.value.trim().toLowerCase()
-    if (!kw) return true
-    const submitter = t.created_by?.display_name ?? ''
-    return `${t.title} ${t.target ?? ''} ${submitter} ${t.seq_label}`.toLowerCase().includes(kw)
-  }),
-)
+// 筛选状态与 URL query 双向同步（详情页翻页依赖同一上下文）
+const initial = parseTicketFilters(route.query)
+keyword.value = initial.keyword
+severityFilter.value = initial.severity
+dateRange.value =
+  initial.dateStart && initial.dateEnd ? [initial.dateStart, initial.dateEnd] : null
+
+const currentFilters = computed(() => ({
+  keyword: keyword.value,
+  severity: severityFilter.value,
+  dateStart: dateRange.value?.[0] ?? null,
+  dateEnd: dateRange.value?.[1] ?? null,
+}))
+
+watch(currentFilters, (f) => {
+  router.replace({ path: route.path, query: ticketFiltersToQuery(f) })
+})
+
+const textOf = (t: Ticket) =>
+  `${t.seq_label} ${t.title} ${t.target ?? ''} ${t.created_by?.display_name ?? ''}`
+
+const filtered = computed(() => filterTickets(tickets.value, currentFilters.value, textOf))
 
 const emptyText = computed(() =>
   tickets.value.length === 0 ? '项目下还没有工单' : '没有符合筛选条件的工单',
 )
 
-const isFiltering = computed(() => !!keyword.value.trim() || !!severityFilter.value)
+const isFiltering = computed(() => isFilteringTickets(currentFilters.value))
 
 async function remove(t: Ticket) {
   const ok = await confirmAction(
@@ -61,6 +82,10 @@ async function reloadList() {
   } finally {
     loading.value = false
   }
+}
+
+function viewTicket(id: string) {
+  router.push({ path: `/admin/tickets/${id}`, query: ticketFiltersToQuery(currentFilters.value) })
 }
 
 onMounted(async () => {
@@ -100,6 +125,15 @@ onMounted(async () => {
       >
         <el-option v-for="s in severities" :key="s" :value="s" :label="SEVERITY_ZH[s]" />
       </el-select>
+      <el-date-picker
+        v-model="dateRange"
+        type="daterange"
+        value-format="YYYY-MM-DD"
+        range-separator="至"
+        start-placeholder="提交开始日期"
+        end-placeholder="结束日期"
+        style="width: 260px"
+      />
       <span v-if="isFiltering" class="count">筛出 {{ filtered.length }} / {{ tickets.length }} 条</span>
     </div>
 
@@ -127,13 +161,7 @@ onMounted(async () => {
       </el-table-column>
       <el-table-column label="操作" width="120">
         <template #default="{ row }">
-          <el-button
-            link
-            type="primary"
-            @click="$router.push(`/admin/tickets/${row.id}`)"
-          >
-            详情
-          </el-button>
+          <el-button link type="primary" @click="viewTicket(row.id)">详情</el-button>
           <el-button link type="danger" @click="remove(row)">删除</el-button>
         </template>
       </el-table-column>
@@ -157,6 +185,7 @@ onMounted(async () => {
   align-items: center;
   gap: 10px;
   margin: 12px 0;
+  flex-wrap: wrap;
 }
 .count {
   color: var(--vf-text-2);
