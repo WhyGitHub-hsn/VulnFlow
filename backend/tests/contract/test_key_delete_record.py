@@ -6,6 +6,7 @@ import pytest
 
 from app.models import ApiKey, Ticket, utcnow
 from tests.factories import (
+    META_OK,
     admin_session,
     create_admin,
     create_key,
@@ -34,7 +35,7 @@ async def test_delete_revoked_key_record(client, db):
     ticket = (
         await client.post(
             f"/api/projects/{project.id}/tickets",
-            json={"title": "历史工单", "cvss_vector": VECTOR},
+            json={"title": "历史工单", "cvss_vector": VECTOR, "meta": META_OK},
         )
     ).json()
 

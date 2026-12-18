@@ -100,6 +100,9 @@ async function remove(t: Ticket) {
     <div class="toolbar">
       <h2>我的工单</h2>
       <el-space>
+        <el-button @click="$router.push(`/projects/${projectId}/templates`)">
+          模板管理
+        </el-button>
         <el-button
           v-if="session.projects.length > 1"
           @click="$router.push('/select')"

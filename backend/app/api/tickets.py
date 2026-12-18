@@ -26,7 +26,8 @@ from app.models import (
     Upload,
     utcnow,
 )
-from app.schemas.ticket import TicketIn, TicketOut
+from app.schemas.ticket import TicketIn, TicketMetaOut, TicketOut
+from app.services.meta import validate_meta
 from app.services.numbering import allocate_seq
 from app.services.sanitize import extract_upload_ids, sanitize_steps_html
 
@@ -50,8 +51,21 @@ def _ticket_out(db: DBSession, ticket: Ticket) -> TicketOut:
         severity=ticket.severity,
         description=ticket.description,
         location=ticket.location,
+        trigger_condition=ticket.trigger_condition,
         payload=ticket.payload,
         steps_html=ticket.steps_html,
+        fix_suggestion=ticket.fix_suggestion,
+        meta=(
+            TicketMetaOut(
+                source=ticket.meta_source,
+                type=ticket.meta_type,
+                product=ticket.meta_product,
+                version=ticket.meta_version,
+                product_ssg=ticket.meta_product_ssg,
+            )
+            if ticket.meta_source is not None
+            else None  # 存量工单（002 上线前）无 meta，详情显示「未填写」
+        ),
         created_at=ticket.created_at,
         updated_at=ticket.updated_at,
         created_by={"key_id": ticket.created_by_key_id, "display_name": display_name},
@@ -76,6 +90,9 @@ def _validate_and_clean(db: DBSession, principal: Principal, payload: TicketIn) 
     if not title:
         raise HTTPException(status_code=400, detail="漏洞标题不能为空")
 
+    # meta 校验在 CVSS 校验旁（FR-005 必填）；自由字段原样返回，服务端零改写
+    meta_fields = validate_meta(payload.meta)
+
     try:
         score, severity = calculate(payload.cvss_vector)
     except ValueError as e:
@@ -90,7 +107,9 @@ def _validate_and_clean(db: DBSession, principal: Principal, payload: TicketIn) 
         "steps_html": sanitize_steps_html(payload.steps_html),
         "description": sanitize_rich(payload.description),
         "location": sanitize_rich(payload.location),
+        "trigger_condition": sanitize_rich(payload.trigger_condition),
         "payload_field": sanitize_rich(payload.payload),
+        "fix_suggestion": sanitize_rich(payload.fix_suggestion),
     }
 
     # 剥除不属于本 key 上传的图片（默认拒绝），四个字段一并校验
@@ -119,18 +138,28 @@ def _validate_and_clean(db: DBSession, principal: Principal, payload: TicketIn) 
         "cvss_vector": payload.cvss_vector,
         "cvss_score": score,
         "severity": severity,
+        **meta_fields,
         "description": rich_fields["description"],
         "location": rich_fields["location"],
+        "trigger_condition": rich_fields["trigger_condition"],
         "payload": rich_fields["payload_field"],
         "steps_html": rich_fields["steps_html"],
+        "fix_suggestion": rich_fields["fix_suggestion"],
     }
 
 
 def _link_uploads(db: DBSession, principal: Principal, ticket: Ticket) -> None:
-    """回链本 key 上传的图片到工单（四个富文本字段一并收集）。"""
+    """回链本 key 上传的图片到工单（六个富文本字段一并收集）。"""
     html_all = "".join(
         getattr(ticket, field) or ""
-        for field in ("steps_html", "description", "location", "payload")
+        for field in (
+            "steps_html",
+            "description",
+            "location",
+            "trigger_condition",
+            "payload",
+            "fix_suggestion",
+        )
     )
     upload_ids = extract_upload_ids(html_all)
     if upload_ids:

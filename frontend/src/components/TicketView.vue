@@ -4,6 +4,7 @@ import { computed } from 'vue'
 
 import { SEVERITY_TAG, SEVERITY_ZH, type Severity } from '@/utils/cvss'
 import { copyText } from '@/utils/clipboard'
+import { META_SOURCE_ZH, META_TYPE_ZH } from '@/utils/meta'
 import { looksLikeHtml } from '@/utils/rich'
 import type { Ticket } from '@/api/tickets'
 
@@ -23,10 +24,12 @@ defineEmits<{
 
 const stepsHtml = computed(() => props.ticket.steps_html ?? '')
 
-// 描述/位置/payload：新工单为消毒后的语义化 HTML；历史工单为纯文本（走转义渲染）
+// 描述/位置/触发条件/payload/修复建议：新工单为消毒后的语义化 HTML；历史工单为纯文本（走转义渲染）
 const descriptionIsHtml = computed(() => looksLikeHtml(props.ticket.description))
 const locationIsHtml = computed(() => looksLikeHtml(props.ticket.location))
+const triggerIsHtml = computed(() => looksLikeHtml(props.ticket.trigger_condition))
 const payloadIsHtml = computed(() => looksLikeHtml(props.ticket.payload))
+const fixIsHtml = computed(() => looksLikeHtml(props.ticket.fix_suggestion))
 
 async function copyVector() {
   const ok = await copyText(props.ticket.cvss_vector)
@@ -79,6 +82,28 @@ async function copyLink() {
     </el-descriptions>
 
     <section class="section">
+      <h3 class="section-title">meta 信息</h3>
+      <el-descriptions v-if="ticket.meta" :column="2" border>
+        <el-descriptions-item label="测评来源">
+          {{ META_SOURCE_ZH[ticket.meta.source] ?? ticket.meta.source }}
+        </el-descriptions-item>
+        <el-descriptions-item label="测评类型">
+          {{ META_TYPE_ZH[ticket.meta.type] ?? ticket.meta.type }}
+        </el-descriptions-item>
+        <el-descriptions-item label="产品名称">
+          <span class="mono verbatim">{{ ticket.meta.product }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="发现研发版本">
+          <span class="mono verbatim">{{ ticket.meta.version }}</span>
+        </el-descriptions-item>
+        <el-descriptions-item label="产品SSG" :span="2">
+          <span class="mono verbatim">{{ ticket.meta.product_ssg }}</span>
+        </el-descriptions-item>
+      </el-descriptions>
+      <p v-else class="empty">未填写（该工单创建于 meta 功能上线前）</p>
+    </section>
+
+    <section class="section">
       <h3 class="section-title">漏洞描述</h3>
       <div v-if="descriptionIsHtml" class="rich-content" v-html="ticket.description" />
       <p v-else class="pre-wrap">{{ ticket.description || '—' }}</p>
@@ -91,9 +116,23 @@ async function copyLink() {
     </section>
 
     <section class="section">
+      <h3 class="section-title">触发条件</h3>
+      <div v-if="triggerIsHtml" class="rich-content" v-html="ticket.trigger_condition" />
+      <p v-else-if="ticket.trigger_condition" class="pre-wrap">{{ ticket.trigger_condition }}</p>
+      <p v-else class="empty">—</p>
+    </section>
+
+    <section class="section">
       <h3 class="section-title">复现步骤</h3>
       <div class="steps rich-content" v-html="stepsHtml"></div>
       <p v-if="!stepsHtml" class="empty">—</p>
+    </section>
+
+    <section class="section">
+      <h3 class="section-title">修复建议</h3>
+      <div v-if="fixIsHtml" class="rich-content" v-html="ticket.fix_suggestion" />
+      <p v-else-if="ticket.fix_suggestion" class="pre-wrap">{{ ticket.fix_suggestion }}</p>
+      <p v-else class="empty">—</p>
     </section>
 
     <div v-if="canEdit || canRemove" class="actions">
@@ -158,6 +197,11 @@ async function copyLink() {
   white-space: pre-wrap;
   word-break: break-word;
   margin: 0;
+}
+/* meta 原样渲染：保留首尾空格与换行，等宽字体便于核对版本号格式 */
+.verbatim {
+  white-space: pre-wrap;
+  word-break: break-all;
 }
 .payload {
   background: #0f172a;

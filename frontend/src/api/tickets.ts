@@ -1,5 +1,7 @@
 /** 工单与上传 API。 */
 
+import type { TicketMeta } from '@/utils/meta'
+
 import { api } from './client'
 
 export interface Ticket {
@@ -14,8 +16,12 @@ export interface Ticket {
   severity: 'low' | 'medium' | 'high' | 'critical'
   description: string | null
   location: string | null
+  trigger_condition: string | null
   payload: string | null
   steps_html: string | null
+  fix_suggestion: string | null
+  /** 提交时刻 meta 快照；002 上线前的存量工单为 null */
+  meta: TicketMeta | null
   created_at: string
   updated_at: string
   created_by: { key_id: string; display_name: string }
@@ -27,8 +33,11 @@ export interface TicketPayload {
   cvss_vector: string
   description?: string
   location?: string
+  trigger_condition?: string
   payload?: string
   steps_html?: string
+  fix_suggestion?: string
+  meta: TicketMeta
 }
 
 export function listMyTickets(projectId: string): Promise<Ticket[]> {

@@ -3,6 +3,7 @@
 import pytest
 
 from tests.factories import (
+    META_OK,
     admin_session,
     create_admin,
     create_key,
@@ -23,7 +24,7 @@ def _auth(client, token):
 async def _create_ticket(client, project, title, target="http://t.example.com"):
     resp = await client.post(
         f"/api/projects/{project.id}/tickets",
-        json={"title": title, "cvss_vector": VECTOR, "target": target},
+        json={"title": title, "cvss_vector": VECTOR, "meta": META_OK, "target": target},
     )
     assert resp.status_code == 201, resp.text
     return resp.json()

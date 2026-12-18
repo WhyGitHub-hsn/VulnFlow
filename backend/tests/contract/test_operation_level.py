@@ -4,6 +4,7 @@ import pytest
 
 from app.models import OP_EDIT, OP_VIEW, KeyProjectGrant, Ticket
 from tests.factories import (
+    META_OK,
     admin_session,
     create_admin,
     create_key,
@@ -24,7 +25,7 @@ def _auth(client, token):
 async def _create_ticket(client, project, title="测试工单"):
     resp = await client.post(
         f"/api/projects/{project.id}/tickets",
-        json={"title": title, "cvss_vector": VECTOR, "target": "http://t.example.com"},
+        json={"title": title, "cvss_vector": VECTOR, "meta": META_OK, "target": "http://t.example.com"},
     )
     return resp
 
@@ -65,7 +66,7 @@ async def test_key_delete_requires_edit_delete_level(client, db):
 
     resp = await client.patch(
         f"/api/tickets/{ticket['id']}",
-        json={"title": "改过标题", "cvss_vector": VECTOR},
+        json={"title": "改过标题", "cvss_vector": VECTOR, "meta": META_OK},
     )
     assert resp.status_code == 200
     resp = await client.delete(f"/api/tickets/{ticket['id']}")
@@ -80,7 +81,7 @@ async def test_key_delete_requires_edit_delete_level(client, db):
     assert "仅浏览" in resp.json()["detail"]
     resp = await client.patch(
         f"/api/tickets/{ticket['id']}",
-        json={"title": "再改", "cvss_vector": VECTOR},
+        json={"title": "再改", "cvss_vector": VECTOR, "meta": META_OK},
     )
     assert resp.status_code == 403
     resp = await client.get(f"/api/projects/{project.id}/tickets")

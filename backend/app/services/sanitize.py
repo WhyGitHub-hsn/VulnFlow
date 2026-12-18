@@ -87,5 +87,14 @@ def sanitize_steps_html(html: str | None) -> str:
 
 
 def extract_upload_ids(html: str) -> list[str]:
-    """提取消毒后 HTML 中引用的 upload id（用于回填 uploads.ticket_id）。"""
-    return UPLOAD_ID_RE.findall("".join(re.findall(r'data-upload-id="([^"]+)"', html)))
+    """提取消毒后 HTML 中引用的 upload id（用于回填 uploads.ticket_id）。
+
+    内层 findall 取出全部 id 后逐个校验格式；此前「join 后用 ^$ 锚点整串匹配」
+    的写法在同一图片出现于多个字段时必然失配，导致回链与越权剥除双双失效。
+    """
+    ids = re.findall(r'data-upload-id="([^"]+)"', html)
+    seen: dict[str, None] = {}
+    for i in ids:
+        if UPLOAD_ID_RE.match(i):
+            seen.setdefault(i, None)
+    return list(seen)

@@ -3,6 +3,7 @@
 import pytest
 
 from tests.factories import (
+    META_OK,
     admin_session,
     create_admin,
     create_key,
@@ -24,7 +25,7 @@ def _auth(client, token):
 async def _create_ticket(client, project, **fields):
     resp = await client.post(
         f"/api/projects/{project.id}/tickets",
-        json={"title": "富文本测试", "cvss_vector": VECTOR, **fields},
+        json={"title": "富文本测试", "cvss_vector": VECTOR, "meta": META_OK, **fields},
     )
     assert resp.status_code == 201, resp.text
     return resp.json()
@@ -44,6 +45,8 @@ async def test_xss_and_whitelist(client, db):
         '<a href="https://example.com/cve">参考</a><u>下划线</u><hr>',
         payload="<p onclick='x()'>payload 内容</p>",
         location="/api/search<b>参数</b>q",  # 不以 < 开头 → 纯文本原样保留
+        trigger_condition="<p onmouseover='y()'>需登录后台后访问 /admin</p>",
+        fix_suggestion="<p>升级至最新版本</p><img src='https://evil.com/x.png'>",
     )
 
     desc = ticket["description"]
@@ -56,6 +59,10 @@ async def test_xss_and_whitelist(client, db):
     assert ticket["payload"] == "<p>payload 内容</p>"
     # location：纯文本原样
     assert ticket["location"] == "/api/search<b>参数</b>q"
+    # 触发条件：属性剥除、内容保留（与四个既有富文本字段同一白名单）
+    assert ticket["trigger_condition"] == "<p>需登录后台后访问 /admin</p>"
+    # 修复建议：外链图片剥除、语义标签保留
+    assert ticket["fix_suggestion"] == "<p>升级至最新版本</p>"
 
 
 async def test_foreign_upload_image_stripped(client, db):
@@ -75,7 +82,7 @@ async def test_foreign_upload_image_stripped(client, db):
     ).json()
     foreign_img = f'<img data-upload-id="{up["upload_id"]}" src="/api/uploads/{up["upload_id"]}">'
 
-    # 乙引用甲的图片 → 剥除
+    # 乙引用甲的图片 → 剥除（单字段 + 同图多字段两种形态都须剥除）
     _auth(client, key_session(db, key_b))
     ticket_b = await _create_ticket(
         client, project, description=f"<p>偷图</p>{foreign_img}"
@@ -83,12 +90,25 @@ async def test_foreign_upload_image_stripped(client, db):
     assert "data-upload-id" not in ticket_b["description"]
     assert "<p>偷图</p>" in ticket_b["description"]
 
-    # 甲引用自己的图片 → 保留并回链 ticket
+    ticket_b2 = await _create_ticket(
+        client,
+        project,
+        description=f"<p>多字段偷图</p>{foreign_img}",
+        fix_suggestion=f"<p>这里也偷</p>{foreign_img}",
+    )
+    assert "data-upload-id" not in ticket_b2["description"]
+    assert "data-upload-id" not in ticket_b2["fix_suggestion"]
+
+    # 甲引用自己的图片 → 保留并回链 ticket（新字段同样参与收集：修复建议插图）
     _auth(client, key_session(db, key_a))
     ticket_a = await _create_ticket(
-        client, project, description=f"<p>我的截图</p>{foreign_img}"
+        client,
+        project,
+        description=f"<p>我的截图</p>{foreign_img}",
+        fix_suggestion=f"<p>修复后效果</p>{foreign_img}",
     )
     assert f'data-upload-id="{up["upload_id"]}"' in ticket_a["description"]
+    assert f'data-upload-id="{up["upload_id"]}"' in ticket_a["fix_suggestion"]
     _auth(client, admin_session(db, admin))
     from app.models import Upload
 

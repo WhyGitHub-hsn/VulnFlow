@@ -28,6 +28,15 @@ from app.models import (
     utcnow,
 )
 
+# 002 契约演进：工单 meta 必填（FR-005）——既有用例造单统一携带
+META_OK = {
+    "source": "independent",
+    "type": "pentest",
+    "product": "ZXEDM iEMS",
+    "version": "ElasticNet_UME_R32_V16.26.32.05",
+    "product_ssg": "万建民10336477",
+}
+
 
 def create_admin(db: DBSession, username: str = "root", password: str = "pw-123456") -> AdminUser:
     admin = AdminUser(username=username, password_hash=hash_password(password))

@@ -3,6 +3,7 @@
 import pytest
 
 from tests.factories import (
+    META_OK,
     admin_session,
     create_admin,
     create_key,
@@ -32,7 +33,7 @@ async def _make_ticket(client, db, display_name="张三"):
     ticket = (
         await client.post(
             f"/api/projects/{project.id}/tickets",
-            json={"title": "初始标题", "cvss_vector": VECTOR},
+            json={"title": "初始标题", "cvss_vector": VECTOR, "meta": META_OK},
         )
     ).json()
     return admin, project, key, other, ticket
@@ -43,7 +44,7 @@ async def test_owner_patch_recomputes(client, db):
     _auth(client, key_session(db, key))
     resp = await client.patch(
         f"/api/tickets/{ticket['id']}",
-        json={"title": "改后的标题", "cvss_vector": MEDIUM_VECTOR},
+        json={"title": "改后的标题", "cvss_vector": MEDIUM_VECTOR, "meta": META_OK},
     )
     assert resp.status_code == 200
     body = resp.json()
@@ -64,7 +65,7 @@ async def test_owner_delete_and_seq_not_reused(client, db):
     new = (
         await client.post(
             f"/api/projects/{project.id}/tickets",
-            json={"title": "新工单", "cvss_vector": VECTOR},
+            json={"title": "新工单", "cvss_vector": VECTOR, "meta": META_OK},
         )
     ).json()
     assert new["seq"] == ticket["seq"] + 1
@@ -75,7 +76,7 @@ async def test_other_key_cannot_edit_or_delete(client, db):
     _auth(client, key_session(db, other))
     assert (
         await client.patch(
-            f"/api/tickets/{ticket['id']}", json={"title": "篡改", "cvss_vector": VECTOR}
+            f"/api/tickets/{ticket['id']}", json={"title": "篡改", "cvss_vector": VECTOR, "meta": META_OK}
         )
     ).status_code == 404
     assert (await client.delete(f"/api/tickets/{ticket['id']}")).status_code == 404
@@ -86,7 +87,7 @@ async def test_admin_cannot_edit_but_can_delete_tester_ticket(client, db):
     admin, project, key, other, ticket = await _make_ticket(client, db)
     _auth(client, admin_session(db, admin))
     resp = await client.patch(
-        f"/api/tickets/{ticket['id']}", json={"title": "管理员改", "cvss_vector": VECTOR}
+        f"/api/tickets/{ticket['id']}", json={"title": "管理员改", "cvss_vector": VECTOR, "meta": META_OK}
     )
     assert resp.status_code == 403
     assert (await client.delete(f"/api/tickets/{ticket['id']}")).status_code == 204

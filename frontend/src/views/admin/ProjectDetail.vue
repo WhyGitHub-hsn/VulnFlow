@@ -71,6 +71,7 @@ async function toggleArchive() {
         <span class="remark">{{ project.remark }}</span>
       </div>
       <el-space>
+        <el-button @click="$router.push(`/projects/${projectId}/templates`)">模板管理</el-button>
         <el-button @click="$router.push(`/admin/projects/${projectId}/tickets`)">工单汇总</el-button>
         <el-button type="warning" @click="toggleArchive">
           {{ project.status === 'active' ? '归档项目' : '恢复项目' }}

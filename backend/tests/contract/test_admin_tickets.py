@@ -3,6 +3,7 @@
 import pytest
 
 from tests.factories import (
+    META_OK,
     admin_session,
     create_admin,
     create_key,
@@ -32,14 +33,14 @@ async def test_admin_sees_all_tickets_with_submitter(client, db):
     t1 = (
         await client.post(
             f"/api/projects/{project.id}/tickets",
-            json={"title": "SQL 注入", "cvss_vector": VECTOR},
+            json={"title": "SQL 注入", "cvss_vector": VECTOR, "meta": META_OK},
         )
     ).json()
     _auth(client, key_session(db, key_b))
     t2 = (
         await client.post(
             f"/api/projects/{project.id}/tickets",
-            json={"title": "弱口令", "cvss_vector": VECTOR},
+            json={"title": "弱口令", "cvss_vector": VECTOR, "meta": META_OK},
         )
     ).json()
 
@@ -61,11 +62,11 @@ async def test_duplicate_vulns_not_merged(client, db):
     _auth(client, key_session(db, key_a))
     await client.post(
         f"/api/projects/{project.id}/tickets",
-        json={"title": "相同漏洞", "cvss_vector": VECTOR},
+        json={"title": "相同漏洞", "cvss_vector": VECTOR, "meta": META_OK},
     )
     await client.post(
         f"/api/projects/{project.id}/tickets",
-        json={"title": "相同漏洞", "cvss_vector": VECTOR},
+        json={"title": "相同漏洞", "cvss_vector": VECTOR, "meta": META_OK},
     )
     _auth(client, admin_session(db, admin))
     body = await client.get(f"/api/admin/projects/{project.id}/tickets")

@@ -2,7 +2,14 @@
 
 import pytest
 
-from tests.factories import create_admin, create_key, create_project, grant, key_session
+from tests.factories import (
+    META_OK,
+    create_admin,
+    create_key,
+    create_project,
+    grant,
+    key_session,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -25,7 +32,7 @@ def _payload(**overrides):
     body = {
         "target": "http://10.0.0.8/admin",
         "title": "后台弱口令",
-        "cvss_vector": FULL_VECTOR,
+        "cvss_vector": FULL_VECTOR, "meta": META_OK,
         "description": "描述",
         "location": "/admin/login",
         "payload": "admin\nadmin123\n<script>alert(1)</script>",
@@ -143,7 +150,7 @@ async def test_concurrent_numbering_unique_and_contiguous(client, db):
             principal = type("P", (), {"principal_type": "key", "key_id": key_id, "display_name": "x"})()
             ticket = create_ticket(
                 project_id,
-                TicketIn(title=f"并发-{i}", cvss_vector=FULL_VECTOR),
+                TicketIn(title=f"并发-{i}", cvss_vector=FULL_VECTOR, meta=dict(META_OK)),
                 principal=principal,
                 db=db,
             )

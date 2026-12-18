@@ -30,6 +30,7 @@ from app.models import (
     KeyProjectGrant,
     Project,
     ProjectCounter,
+    Template,
     Ticket,
     utcnow,
 )
@@ -370,6 +371,8 @@ def revoke_key(
     if key.status != KEY_REVOKED:  # 幂等
         key.status = KEY_REVOKED
         key.revoked_at = utcnow()
+        # 模板随 key 删除（002 FR-016 / research D-7）：含共享中的，工单快照不受影响
+        db.execute(delete(Template).where(Template.owner_key_id == key.id))
         db.commit()
         revoke_key_sessions(db, key.id)
     return _key_out(db, key)
@@ -388,6 +391,8 @@ def delete_key_record(
             status_code=400, detail="有效 key 不能删除，请先吊销（或等其自然过期）"
         )
     key.deleted_at = utcnow()
+    # 模板随 key 删除（002 FR-016 / research D-7）
+    db.execute(delete(Template).where(Template.owner_key_id == key.id))
     revoke_key_sessions(db, key.id)
     db.commit()
     return {"detail": "key 记录已删除"}

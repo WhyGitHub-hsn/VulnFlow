@@ -48,6 +48,11 @@ const router = createRouter({
       component: () => import('@/views/MyTickets.vue'),
     },
     {
+      path: '/projects/:projectId/templates',
+      name: 'templates',
+      component: () => import('@/views/Templates.vue'),
+    },
+    {
       path: '/projects/:projectId/new',
       name: 'ticket-new',
       component: () => import('@/views/TicketForm.vue'),
